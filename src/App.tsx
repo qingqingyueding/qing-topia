@@ -391,7 +391,7 @@ export default function App() {
           </motion.div>
 
           <footer className="absolute bottom-8 text-slate-400 text-sm font-medium">
-            © {new Date().getFullYear()} 清清乌托邦 • 记录美好生活
+            © 2026 清清乌托邦 • 记录美好生活 • Rain(雨)
           </footer>
         </div>
       );
