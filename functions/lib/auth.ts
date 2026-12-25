@@ -30,6 +30,19 @@ export async function getAuthenticatedUser(request, env) {
   }
 }
 
+// 管理员判定：环境变量 ADMIN_USERNAME 指定登录用户名；未设置时，
+// users 表里最早创建的账号（站长）为管理员。
+export async function isAdminUser(env, username) {
+  if (!username) return false;
+  if (env.ADMIN_USERNAME) return username === env.ADMIN_USERNAME;
+  try {
+    const first = await env.DB.prepare('SELECT username FROM users ORDER BY id ASC LIMIT 1').first();
+    return !!first && first.username === username;
+  } catch {
+    return false;
+  }
+}
+
 export function unauthorizedResponse() {
   return new Response(JSON.stringify({ error: '请先登录' }), {
     status: 401,

@@ -1,4 +1,4 @@
-import { getAuthenticatedUser, unauthorizedResponse } from '../lib/auth';
+import { getAuthenticatedUser, isAdminUser, unauthorizedResponse } from '../lib/auth';
 
 // 悄悄话留言板
 // - POST   /api/whispers        任何人可留言；记录 IP 所在城市（Cloudflare request.cf），
@@ -33,17 +33,6 @@ function json(data, status = 200) {
 async function sha256(text) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function isAdmin(env, username) {
-  if (!username) return false;
-  if (env.ADMIN_USERNAME) return username === env.ADMIN_USERNAME;
-  try {
-    const first = await env.DB.prepare('SELECT username FROM users ORDER BY id ASC LIMIT 1').first();
-    return !!first && first.username === username;
-  } catch {
-    return false;
-  }
 }
 
 export async function onRequestPost(context) {
@@ -101,7 +90,7 @@ export async function onRequestGet(context) {
     ).all();
     return json({
       whispers: results || [],
-      canDelete: await isAdmin(env, user.username),
+      canDelete: await isAdminUser(env, user.username),
     });
   } catch (error) {
     return json({ error: error.message }, 500);
@@ -112,7 +101,7 @@ export async function onRequestDelete(context) {
   const { request, env } = context;
   const user = await getAuthenticatedUser(request, env);
   if (!user) return unauthorizedResponse();
-  if (!(await isAdmin(env, user.username))) {
+  if (!(await isAdminUser(env, user.username))) {
     return json({ error: '只有管理员可以删除悄悄话' }, 403);
   }
 

@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -402,6 +402,110 @@ function WhisperBoardButton() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+// 管理员添加用户：仅管理员登录后在顶栏显示
+function AddUserButton() {
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch('/api/me', { headers: authHeaders() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setIsAdmin(!!data?.isAdmin))
+      .catch(() => setIsAdmin(false));
+  }, []);
+
+  if (!isAdmin) return null;
+
+  const handleSubmit = async () => {
+    if (!username.trim() || !password || sending) return;
+    setSending(true);
+    setError('');
+    setMessage('');
+    try {
+      const res = await fetch('/api/add-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '添加失败');
+      setMessage(`用户「${username.trim()}」添加成功，可以用这个账号登录了。`);
+      setUsername('');
+      setPassword('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '添加失败');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-10 h-10 bg-violet-500 text-white rounded-full hover:bg-violet-600 transition-all hover:shadow-lg hover:shadow-violet-200 active:scale-95 flex items-center justify-center"
+        title="添加用户"
+        aria-label="添加用户"
+      >
+        <UserPlus className="w-5 h-5" />
+      </button>
+
+      {open && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onClick={() => setOpen(false)}>
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl text-left" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-800">添加用户</h3>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="关闭"
+                title="关闭"
+                className="shrink-0 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="新用户名"
+              autoComplete="off"
+              className="mt-4 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400"
+            />
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="新用户密码"
+              autoComplete="new-password"
+              className="mt-3 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400"
+            />
+            {message && <p className="mt-3 text-sm text-green-600">{message}</p>}
+            {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={!username.trim() || !password || sending}
+              className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-violet-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-violet-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+              {sending ? '正在添加…' : '添加用户'}
+            </button>
           </div>
         </div>,
         document.body
@@ -840,6 +944,7 @@ export default function App() {
               />
             </div>
             <WhisperBoardButton />
+            <AddUserButton />
             <button
               onClick={() => fileInputRef.current?.click()}
               className="w-10 h-10 bg-green-500 text-white rounded-full hover:bg-green-600 transition-all hover:shadow-lg hover:shadow-green-200 active:scale-95 flex items-center justify-center"
