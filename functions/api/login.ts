@@ -71,11 +71,13 @@ export async function onRequestPost(context) {
 
     await recordAttempt(true);
 
-    const secret = env.JWT_SECRET || "default_secret_key";
+    if (!env.JWT_SECRET) {
+      return new Response(JSON.stringify({ error: "服务器未配置 JWT_SECRET" }), { status: 500 });
+    }
     const token = await jwt.sign({
       username: user.username,
       exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60)
-    }, secret);
+    }, env.JWT_SECRET);
 
     return new Response(JSON.stringify({ success: true, token }), {
       headers: { "Content-Type": "application/json" }

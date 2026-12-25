@@ -1,4 +1,4 @@
-import { getAuthenticatedUser, isAdminUser, unauthorizedResponse } from '../lib/auth';
+import { isAuthenticated, unauthorizedResponse } from '../lib/auth';
 
 const FOLDER_MAP = {
   aurora: "A Rendezvous with the Aurora",
@@ -51,14 +51,9 @@ async function uploadToCloudinary(env, file, name, tags) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // 只有管理员可以上传
-  const user = await getAuthenticatedUser(request, env);
-  if (!user) return unauthorizedResponse();
-  if (!(await isAdminUser(env, user.username))) {
-    return new Response(JSON.stringify({ error: "只有管理员可以上传图片" }), {
-      status: 403,
-      headers: { "Content-Type": "application/json" }
-    });
+  // 登录用户均可上传（类型/大小/同名不覆盖在下面校验）
+  if (!(await isAuthenticated(request, env))) {
+    return unauthorizedResponse();
   }
 
   try {

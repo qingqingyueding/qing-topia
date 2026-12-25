@@ -7,9 +7,9 @@ export async function isAuthenticated(request, env) {
   const header = request.headers.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return false;
+  if (!env.JWT_SECRET) return false;
   try {
-    const secret = env.JWT_SECRET || 'default_secret_key';
-    return await jwt.verify(token, secret);
+    return await jwt.verify(token, env.JWT_SECRET);
   } catch {
     return false;
   }
@@ -20,9 +20,9 @@ export async function getAuthenticatedUser(request, env) {
   const header = request.headers.get('Authorization') || '';
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return null;
+  if (!env.JWT_SECRET) return null;
   try {
-    const secret = env.JWT_SECRET || 'default_secret_key';
-    if (!(await jwt.verify(token, secret))) return null;
+    if (!(await jwt.verify(token, env.JWT_SECRET))) return null;
     const { payload } = jwt.decode(token);
     return payload;
   } catch {
