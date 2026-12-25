@@ -1,3 +1,5 @@
+import { isAuthenticated, unauthorizedResponse } from '../lib/auth';
+
 const FOLDER_MAP = {
   aurora: "A Rendezvous with the Aurora",
   cosplay: "cosplay",
@@ -46,6 +48,10 @@ async function uploadToCloudinary(env, file, name, tags) {
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+
+  if (!(await isAuthenticated(request, env))) {
+    return unauthorizedResponse();
+  }
 
   try {
     const formData = await request.formData();

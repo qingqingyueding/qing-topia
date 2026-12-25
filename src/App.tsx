@@ -10,6 +10,12 @@ import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, L
 // API base URL for Cloudflare Functions
 const API_BASE = '';
 
+// 登录令牌请求头：图片/上传接口都需要登录后才能调用
+function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem('utopia_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 interface CloudinaryResource {
   public_id: string;
   version: number;
@@ -231,7 +237,7 @@ export default function App() {
       formData.append('name', uploadFileName || uploadFile.name.replace(/\.[^.]+$/, ''));
       if (uploadTag) formData.append('tags', uploadTag);
 
-      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const res = await fetch('/api/upload', { method: 'POST', body: formData, headers: authHeaders() });
       const data = await res.json();
 
       if (data.success) {
@@ -259,7 +265,12 @@ export default function App() {
     
     try {
       const url = `/api/images?tag=${activeCategory.tag}`;
-      const response = await fetch(url);
+      const response = await fetch(url, { headers: authHeaders() });
+      if (response.status === 401) {
+        // 登录令牌过期或无效：回到未登录状态
+        handleLogout();
+        return;
+      }
       if (!response.ok) throw new Error(`Failed to fetch image list: ${response.status} ${response.statusText}`);
       const data: CloudinaryListResponse = await response.json();
       
@@ -347,7 +358,6 @@ export default function App() {
     if (!showLogin) {
       return (
         <div className="min-h-screen bg-[#F0F7FF] flex flex-col items-center justify-center p-4 overflow-hidden relative">
-          <StarPullCord />
           {/* Animated Background Elements */}
           <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-200/30 blur-[120px] rounded-full animate-pulse" />
           <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-200/30 blur-[120px] rounded-full animate-pulse delay-700" />

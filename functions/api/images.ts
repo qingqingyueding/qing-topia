@@ -1,3 +1,5 @@
+import { isAuthenticated, unauthorizedResponse } from '../lib/auth';
+
 const MAX_TOTAL = 10000;
 
 async function fetchAll(context, baseUrl) {
@@ -36,6 +38,10 @@ async function fetchAll(context, baseUrl) {
 
 export async function onRequestGet(context) {
   const { env, request } = context;
+
+  if (!(await isAuthenticated(request, env))) {
+    return unauthorizedResponse();
+  }
 
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return new Response(JSON.stringify({ error: "Cloudinary credentials not configured" }), {

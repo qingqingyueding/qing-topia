@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#0a1a44"/>
+      <stop offset="0.55" stop-color="#14306e"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fbbf24" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="round">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <!-- 银河 -->
+    <path d="M-40 150 C140 90 300 190 560 60 L560 150 C330 270 150 180 -40 240 Z" fill="#dbeafe" opacity="0.16"/>
+    <path d="M-40 185 C150 125 310 215 560 95 L560 135 C330 245 160 165 -40 215 Z" fill="#eff6ff" opacity="0.14"/>
+    <!-- 小星星 -->
+    <g fill="#ffffff">
+      <circle cx="74" cy="88" r="5" opacity="0.9"/>
+      <circle cx="150" cy="52" r="3.5" opacity="0.7"/>
+      <circle cx="398" cy="76" r="4.5" opacity="0.85"/>
+      <circle cx="452" cy="150" r="3.5" opacity="0.65"/>
+      <circle cx="64" cy="216" r="3.5" opacity="0.6"/>
+      <circle cx="440" cy="268" r="4" opacity="0.7"/>
+      <circle cx="104" cy="330" r="3" opacity="0.5"/>
+      <circle cx="356" cy="40" r="3" opacity="0.6"/>
+    </g>
+    <!-- 草地 -->
+    <path d="M0 448 C120 408 240 438 340 424 C420 413 480 428 512 420 L512 512 L0 512 Z" fill="#14532d"/>
+    <path d="M0 470 C140 436 300 462 512 446 L512 512 L0 512 Z" fill="#166534"/>
+    <!-- 萤火虫 -->
+    <g fill="#fde68a">
+      <circle cx="96" cy="452" r="6" opacity="0.9"/>
+      <circle cx="408" cy="458" r="5" opacity="0.85"/>
+      <circle cx="330" cy="478" r="4" opacity="0.7"/>
+    </g>
+    <!-- 灯绳 -->
+    <g fill="#cbd5e1">
+      <circle cx="256" cy="18" r="6"/>
+      <circle cx="256" cy="46" r="6"/>
+      <circle cx="256" cy="74" r="6"/>
+      <circle cx="256" cy="102" r="6"/>
+      <circle cx="256" cy="130" r="6"/>
+      <circle cx="256" cy="156" r="6"/>
+    </g>
+    <!-- 五角星 -->
+    <circle cx="256" cy="285" r="150" fill="url(#glow)"/>
+    <polygon points="256,167 284.2,246.2 368.2,248.5 301.7,299.8 325.4,380.5 256,333 186.6,380.5 210.3,299.8 143.8,248.5 227.8,246.2"
+             fill="url(#star)" stroke="#fbbf24" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+</svg>
