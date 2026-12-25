@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -393,6 +393,15 @@ export default function App() {
           <footer className="absolute bottom-8 text-slate-400 text-sm font-medium">
             © 2026 清清乌托邦 • 记录美好生活 • Rain(雨)
           </footer>
+
+          <a
+            href="mailto:qingrainy@gmail.com?subject=%E6%9D%A5%E8%87%AA%E6%B8%85%E6%B8%85%E4%B9%8C%E6%89%98%E9%82%A6%E7%9A%84%E7%95%99%E8%A8%80"
+            aria-label="通过邮件联系 Rain"
+            className="absolute bottom-20 right-4 sm:bottom-8 sm:right-8 z-10 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/70 backdrop-blur-md px-4 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-white hover:text-blue-600 hover:shadow-md"
+          >
+            <Mail className="w-4 h-4" />
+            联系
+          </a>
         </div>
       );
     }
