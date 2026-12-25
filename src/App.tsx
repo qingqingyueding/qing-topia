@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -150,6 +150,260 @@ function ContactButton() {
         联系
       </button>
     </div>
+  );
+}
+
+// 首页左下角悄悄话入口：任何人可留言，只有登录后才能在留言板查看
+function WhisperButton() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [content, setContent] = useState('');
+  const [website, setWebsite] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async () => {
+    if (!content.trim() || sending) return;
+    setSending(true);
+    setError('');
+    try {
+      const res = await fetch('/api/whispers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), content: content.trim(), website }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '发送失败，请稍后再试');
+      setSent(true);
+      setContent('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '发送失败，请稍后再试');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const close = () => {
+    setOpen(false);
+    setSent(false);
+    setError('');
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="留一句悄悄话"
+        className="absolute bottom-20 left-4 sm:bottom-8 sm:left-8 z-20 inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-white/70 backdrop-blur-md px-4 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-white hover:text-indigo-600 hover:shadow-md"
+      >
+        <MessageCircleHeart className="w-4 h-4" />
+        悄悄话
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onClick={close}>
+          <div
+            className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-800">留一句悄悄话</h3>
+              <button type="button" onClick={close} aria-label="关闭" className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {sent ? (
+              <div className="py-8 text-center">
+                <MessageCircleHeart className="mx-auto w-10 h-10 text-indigo-400" />
+                <p className="mt-3 text-slate-700 font-medium">悄悄话已经收好啦</p>
+                <p className="mt-1 text-sm text-slate-400">只有 Rain 登录后才能看到它。</p>
+                <button
+                  type="button"
+                  onClick={close}
+                  className="mt-5 rounded-full bg-indigo-600 px-6 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
+                >
+                  好
+                </button>
+              </div>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={20}
+                  placeholder="你的名字（可以不填，就是匿名）"
+                  className="mt-4 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                />
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  maxLength={500}
+                  rows={4}
+                  placeholder="想对 Rain 说的话，悄悄写在这里…"
+                  className="mt-3 w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                />
+                {/* 蜜罐：正常访客看不见，防机器人灌水 */}
+                <input
+                  type="text"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="text-xs text-slate-400">{content.length}/500</span>
+                  <span className="text-xs text-slate-400">留言会记录你所在的城市</span>
+                </div>
+                {error && <p className="mt-2 text-sm text-red-500">{error}</p>}
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={!content.trim() || sending}
+                  className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {sending ? '正在送出…' : '送出悄悄话'}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+interface Whisper {
+  id: number;
+  name: string;
+  content: string;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  created_at: string;
+}
+
+// 登录后右上角留言板：查看全部悄悄话，管理员可删除
+function WhisperBoardButton() {
+  const [open, setOpen] = useState(false);
+  const [whispers, setWhispers] = useState<Whisper[]>([]);
+  const [canDelete, setCanDelete] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('/api/whispers', { headers: authHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '加载失败');
+      setWhispers(data.whispers || []);
+      setCanDelete(!!data.canDelete);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpen = () => {
+    setOpen(true);
+    load();
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!window.confirm('确定删除这条悄悄话吗？')) return;
+    try {
+      const res = await fetch(`/api/whispers?id=${id}`, { method: 'DELETE', headers: authHeaders() });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '删除失败');
+      setWhispers((list) => list.filter((w) => w.id !== id));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '删除失败');
+    }
+  };
+
+  const locationText = (w: Whisper) =>
+    [w.city, w.region, w.country].filter((v, i, arr) => v && arr.indexOf(v) === i).join(' · ') || '未知地点';
+
+  const timeText = (t: string) => {
+    const d = new Date(t.replace(' ', 'T') + 'Z');
+    return isNaN(d.getTime()) ? t : d.toLocaleString('zh-CN', { hour12: false });
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={handleOpen}
+        className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-500 text-white rounded-full font-semibold hover:bg-indigo-600 transition-all hover:shadow-lg hover:shadow-indigo-200 active:scale-95 text-sm md:text-base"
+        title="查看悄悄话留言板"
+      >
+        <MessagesSquare className="w-4 h-4" />
+        <span className="hidden md:inline">留言板</span>
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onClick={() => setOpen(false)}>
+          <div
+            className="w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl bg-white shadow-2xl text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+              <h3 className="text-lg font-bold text-slate-800">悄悄话留言板{whispers.length > 0 && `（${whispers.length}）`}</h3>
+              <button type="button" onClick={() => setOpen(false)} aria-label="关闭" className="text-slate-400 hover:text-slate-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-6 py-4 space-y-3">
+              {loading && (
+                <p className="py-8 text-center text-sm text-slate-400">
+                  <Loader2 className="mx-auto mb-2 w-5 h-5 animate-spin" />
+                  正在打开留言板…
+                </p>
+              )}
+              {!loading && error && <p className="py-8 text-center text-sm text-red-500">{error}</p>}
+              {!loading && !error && whispers.length === 0 && (
+                <p className="py-8 text-center text-sm text-slate-400">还没有悄悄话，等第一句。</p>
+              )}
+              {!loading && whispers.map((w) => (
+                <div key={w.id} className="rounded-2xl bg-indigo-50/60 border border-indigo-100/60 px-4 py-3">
+                  <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">{w.content}</p>
+                  <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-2 flex-wrap">
+                      <span className="font-medium text-slate-500">{w.name}</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <MapPin className="w-3 h-3" />
+                        {locationText(w)}
+                      </span>
+                      <span>{timeText(w.created_at)}</span>
+                    </span>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(w.id)}
+                        aria-label="删除这条悄悄话"
+                        className="shrink-0 inline-flex items-center gap-1 text-red-400 hover:text-red-600"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        删除
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -461,6 +715,7 @@ export default function App() {
             © 2026 清清乌托邦 • 记录美好生活 • Rain(雨)
           </footer>
 
+          <WhisperButton />
           <ContactButton />
         </div>
       );
@@ -581,6 +836,7 @@ export default function App() {
                 className="pl-10 pr-4 py-2 bg-slate-50 border border-blue-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all w-48 md:w-64"
               />
             </div>
+            <WhisperBoardButton />
             <button
               onClick={() => fileInputRef.current?.click()}
               className="w-10 h-10 bg-green-500 text-white rounded-full hover:bg-green-600 transition-all hover:shadow-lg hover:shadow-green-200 active:scale-95 flex items-center justify-center"

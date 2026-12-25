@@ -15,6 +15,21 @@ export async function isAuthenticated(request, env) {
   }
 }
 
+// 校验并返回登录用户信息（令牌 payload），未登录或无效返回 null。
+export async function getAuthenticatedUser(request, env) {
+  const header = request.headers.get('Authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!token) return null;
+  try {
+    const secret = env.JWT_SECRET || 'default_secret_key';
+    if (!(await jwt.verify(token, secret))) return null;
+    const { payload } = jwt.decode(token);
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 export function unauthorizedResponse() {
   return new Response(JSON.stringify({ error: '请先登录' }), {
     status: 401,
