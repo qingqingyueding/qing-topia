@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -83,6 +83,73 @@ function StarPullCord() {
         进入星空
       </span>
     </button>
+  );
+}
+
+// 首页右下角联系入口：点击弹出联系卡片（复制邮箱 / Gmail 网页写信 / 邮件应用）。
+// 不能只用 mailto：访客设备没设置默认邮件应用时，点击会毫无反应。
+function ContactButton() {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const email = 'qingrainy@gmail.com';
+  const subject = encodeURIComponent('来自清清乌托邦的留言');
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // 剪贴板不可用时邮箱地址本身可见，可手动复制
+    }
+  };
+
+  return (
+    <div className="absolute bottom-20 right-4 sm:bottom-8 sm:right-8 z-20">
+      {open && (
+        <div className="absolute bottom-full right-0 mb-3 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-blue-100 bg-white/95 backdrop-blur-md p-4 shadow-xl text-left">
+          <p className="text-sm font-semibold text-slate-700">联系 Rain</p>
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 py-2">
+            <span className="text-sm text-slate-600 break-all">{email}</span>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="复制邮箱地址"
+              className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? '已复制' : '复制'}
+            </button>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <a
+              href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${subject}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 text-center rounded-full bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700"
+            >
+              用 Gmail 写信
+            </a>
+            <a
+              href={`mailto:${email}?subject=${subject}`}
+              className="flex-1 text-center rounded-full border border-blue-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-blue-50 hover:text-blue-600"
+            >
+              打开邮件应用
+            </a>
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="联系 Rain"
+        aria-expanded={open}
+        className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/70 backdrop-blur-md px-4 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-white hover:text-blue-600 hover:shadow-md"
+      >
+        <Mail className="w-4 h-4" />
+        联系
+      </button>
+    </div>
   );
 }
 
@@ -394,14 +461,7 @@ export default function App() {
             © 2026 清清乌托邦 • 记录美好生活 • Rain(雨)
           </footer>
 
-          <a
-            href="mailto:qingrainy@gmail.com?subject=%E6%9D%A5%E8%87%AA%E6%B8%85%E6%B8%85%E4%B9%8C%E6%89%98%E9%82%A6%E7%9A%84%E7%95%99%E8%A8%80"
-            aria-label="通过邮件联系 Rain"
-            className="absolute bottom-20 right-4 sm:bottom-8 sm:right-8 z-10 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-white/70 backdrop-blur-md px-4 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-white hover:text-blue-600 hover:shadow-md"
-          >
-            <Mail className="w-4 h-4" />
-            联系
-          </a>
+          <ContactButton />
         </div>
       );
     }
