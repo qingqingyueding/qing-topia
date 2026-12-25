@@ -575,6 +575,16 @@ function AddUserButton() {
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('utopia_auth') === 'true');
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // 上传按钮只对管理员显示（服务端也会校验）
+  useEffect(() => {
+    if (!isLoggedIn) { setIsAdmin(false); return; }
+    fetch('/api/me', { headers: authHeaders() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setIsAdmin(!!data?.isAdmin))
+      .catch(() => setIsAdmin(false));
+  }, [isLoggedIn]);
   const [showLogin, setShowLogin] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -945,6 +955,7 @@ export default function App() {
             </div>
             <WhisperBoardButton />
             <AddUserButton />
+            {isAdmin && (
             <button
               onClick={() => fileInputRef.current?.click()}
               className="w-10 h-10 bg-green-500 text-white rounded-full hover:bg-green-600 transition-all hover:shadow-lg hover:shadow-green-200 active:scale-95 flex items-center justify-center"
@@ -952,6 +963,7 @@ export default function App() {
             >
               <Upload className="w-5 h-5" />
             </button>
+            )}
 
             <input
               ref={fileInputRef}

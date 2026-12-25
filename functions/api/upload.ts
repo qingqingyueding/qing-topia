@@ -1,4 +1,4 @@
-import { isAuthenticated, unauthorizedResponse } from '../lib/auth';
+import { getAuthenticatedUser, isAdminUser, unauthorizedResponse } from '../lib/auth';
 
 const FOLDER_MAP = {
   aurora: "A Rendezvous with the Aurora",
@@ -21,7 +21,8 @@ async function uploadToCloudinary(env, file, name, tags) {
 
   const folder = FOLDER_MAP[tags] || "";
 
-  const params = { timestamp: String(timestamp) };
+  // overwrite=false：同名图片不覆盖已有照片
+  const params = { timestamp: String(timestamp), overwrite: "false" };
   if (name) params.public_id = name;
   if (folder) params.folder = folder;
   if (tags) params.tags = tags;
@@ -34,6 +35,7 @@ async function uploadToCloudinary(env, file, name, tags) {
   formData.append("api_key", CLOUDINARY_API_KEY);
   formData.append("timestamp", String(timestamp));
   formData.append("signature", signature);
+  formData.append("overwrite", "false");
   if (name) formData.append("public_id", name);
   if (folder) formData.append("folder", folder);
   if (tags) formData.append("tags", tags);
@@ -49,18 +51,44 @@ async function uploadToCloudinary(env, file, name, tags) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  if (!(await isAuthenticated(request, env))) {
-    return unauthorizedResponse();
+  // 只有管理员可以上传
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return unauthorizedResponse();
+  if (!(await isAdminUser(env, user.username))) {
+    return new Response(JSON.stringify({ error: "只有管理员可以上传图片" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" }
+    });
   }
 
   try {
     const formData = await request.formData();
     const file = formData.get("file");
-    const name = formData.get("name") || "";
-    const tags = formData.get("tags") || "";
+    // 文件名去掉路径分隔符等危险字符，防止覆盖/穿越到其他文件夹
+    const name = String(formData.get("name") || "").replace(/[\\/:*?"<>|]/g, "").slice(0, 100);
+    const tags = String(formData.get("tags") || "");
 
     if (!file || !(file instanceof File)) {
       return new Response(JSON.stringify({ error: "请选择一张图片" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+
+    if (!file.type.startsWith("image/")) {
+      return new Response(JSON.stringify({ error: "只能上传图片文件" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      return new Response(JSON.stringify({ error: "图片不能超过 15MB" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (tags && !(tags in FOLDER_MAP)) {
+      return new Response(JSON.stringify({ error: "无效的图片分类" }), {
         status: 400,
         headers: { "Content-Type": "application/json" }
       });
@@ -79,7 +107,7 @@ export async function onRequestPost(context) {
       headers: { "Content-Type": "application/json" }
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "上传失败，请稍后再试" }), {
       status: 500,
       headers: { "Content-Type": "application/json" }
     });

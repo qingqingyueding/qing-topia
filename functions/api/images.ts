@@ -51,6 +51,14 @@ export async function onRequestGet(context) {
   }
 
   const tag = new URL(request.url).searchParams.get("tag");
+  // 标签白名单，防止把任意路径拼进 Cloudinary 接口地址
+  const ALLOWED_TAGS = ["selfie", "aurora", "celestial", "sakura", "dali", "cat", "cosplay"];
+  if (tag && !ALLOWED_TAGS.includes(tag)) {
+    return new Response(JSON.stringify({ error: "无效的分类" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
 
   let baseUrl = `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/resources/image?max_results=500`;
   if (tag && tag !== "selfie") {
