@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send } from 'lucide-react';
 
@@ -202,7 +203,7 @@ function WhisperButton() {
         悄悄话
       </button>
 
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onClick={close}>
           <div
             className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl text-left"
@@ -210,7 +211,7 @@ function WhisperButton() {
           >
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-800">留一句悄悄话</h3>
-              <button type="button" onClick={close} aria-label="关闭" className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={close} aria-label="关闭" title="关闭" className="shrink-0 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -273,7 +274,8 @@ function WhisperButton() {
               </>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
@@ -350,7 +352,7 @@ function WhisperBoardButton() {
         <span className="hidden md:inline">留言板</span>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div
             className="w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl bg-white shadow-2xl text-left"
@@ -358,7 +360,7 @@ function WhisperBoardButton() {
           >
             <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
               <h3 className="text-lg font-bold text-slate-800">悄悄话留言板{whispers.length > 0 && `（${whispers.length}）`}</h3>
-              <button type="button" onClick={() => setOpen(false)} aria-label="关闭" className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setOpen(false)} aria-label="关闭留言板" title="关闭" className="shrink-0 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 flex items-center justify-center transition">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -401,7 +403,8 @@ function WhisperBoardButton() {
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
