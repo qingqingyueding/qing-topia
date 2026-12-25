@@ -50,6 +50,6 @@
     <path d="M-30 150 C120 40 250 190 390 95 C460 48 515 70 545 45 L545 0 L-30 0 Z" fill="url(#aurora2)" opacity="0.6" filter="url(#soft)"/>
     <path d="M-30 255 C130 150 260 290 410 185 C470 143 520 160 545 140 L545 60 C420 150 300 60 160 140 C90 180 20 190 -30 205 Z" fill="url(#aurora1)" opacity="0.35" filter="url(#soft)"/>
     <!-- 清 -->
-    <text x="256" y="384" text-anchor="middle" font-family="'Noto Serif SC','Songti SC','STSong',serif" font-size="272" font-weight="700" fill="#ffffff" filter="url(#textGlow)">清</text>
+    <text x="256" y="374" text-anchor="middle" font-family="'Noto Serif SC','Songti SC','STSong',serif" font-size="272" font-weight="700" fill="#ffffff" filter="url(#textGlow)">清</text>
   </g>
 </svg>
