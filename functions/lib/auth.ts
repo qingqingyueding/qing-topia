@@ -30,12 +30,21 @@ export async function getAuthenticatedUser(request, env) {
   }
 }
 
-// 管理员判定：环境变量 ADMIN_USERNAME 指定登录用户名；未设置时，
-// users 表里最早创建的账号（站长）为管理员。
+// 管理员判定：
+// 1. 环境变量 ADMIN_USERNAME 设置了就以它为准
+// 2. 否则默认管理员是 rain（qingqing 为普通用户）
+// 3. rain 账号还不存在时，暂由最早创建的账号担任管理员，避免无人能管理；
+//    rain 一旦创建，管理员自动切换为 rain
+const DEFAULT_ADMIN_USERNAME = 'rain';
+
 export async function isAdminUser(env, username) {
   if (!username) return false;
   if (env.ADMIN_USERNAME) return username === env.ADMIN_USERNAME;
   try {
+    const admin = await env.DB.prepare('SELECT username FROM users WHERE username = ?')
+      .bind(DEFAULT_ADMIN_USERNAME)
+      .first();
+    if (admin) return username === DEFAULT_ADMIN_USERNAME;
     const first = await env.DB.prepare('SELECT username FROM users ORDER BY id ASC LIMIT 1').first();
     return !!first && first.username === username;
   } catch {
