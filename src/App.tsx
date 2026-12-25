@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -48,6 +48,36 @@ function shuffle(arr) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+// 灯绳五角星：悬在首页顶部，拉一下进入星空回忆子页
+function StarPullCord() {
+  const [pulling, setPulling] = useState(false);
+
+  const handlePull = () => {
+    if (pulling) return;
+    setPulling(true);
+    window.setTimeout(() => {
+      window.location.href = '/memories/';
+    }, 420);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handlePull}
+      aria-label="进入星空"
+      className={`star-pull-cord group ${pulling ? 'is-pulling' : ''}`}
+    >
+      <span className="star-pull-cord-line" aria-hidden="true" />
+      <span className="star-pull-cord-star" aria-hidden="true">
+        <Star className="w-9 h-9" fill="currentColor" strokeWidth={1.5} />
+      </span>
+      <span className="star-pull-cord-tip" aria-hidden="true">
+        进入星空
+      </span>
+    </button>
+  );
 }
 
 // Gallery Item Component to manage local loading state and prevent flickering
@@ -317,6 +347,7 @@ export default function App() {
     if (!showLogin) {
       return (
         <div className="min-h-screen bg-[#F0F7FF] flex flex-col items-center justify-center p-4 overflow-hidden relative">
+          <StarPullCord />
           {/* Animated Background Elements */}
           <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-200/30 blur-[120px] rounded-full animate-pulse" />
           <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-200/30 blur-[120px] rounded-full animate-pulse delay-700" />
@@ -447,6 +478,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F0F7FF] text-slate-800 font-sans selection:bg-blue-200 selection:text-blue-900">
+      <StarPullCord />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-blue-100/50">
         <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
