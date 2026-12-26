@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide, Shuffle } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -620,7 +620,8 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(40);
   const [selectedImage, setSelectedImage] = useState<CloudinaryResource | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortNewestFirst, setSortNewestFirst] = useState(true);
+  const [sortMode, setSortMode] = useState<'random' | 'newest' | 'oldest'>('random');
+  const [randomSeed, setRandomSeed] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
@@ -762,11 +763,21 @@ export default function App() {
     const base = !searchQuery.trim()
       ? resources
       : resources.filter(res => res.public_id.toLowerCase().includes(searchQuery.toLowerCase()));
+    if (sortMode === 'random') {
+      const arr = [...base];
+      let seed = randomSeed * 9301 + arr.length * 49297 + 233280;
+      const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
     return [...base].sort((a, b) => {
       const diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-      return sortNewestFirst ? -diff : diff;
+      return sortMode === 'newest' ? -diff : diff;
     });
-  }, [resources, searchQuery, sortNewestFirst]);
+  }, [resources, searchQuery, sortMode, randomSeed]);
 
   // Infinite Scroll Logic
   useEffect(() => {
@@ -1055,16 +1066,24 @@ export default function App() {
           </div>
 
           {/* 按日期排序切换 */}
-          <div className="flex justify-center mt-5 px-4">
+          <div className="flex justify-center gap-2 md:gap-3 mt-5 px-4">
             <button
               type="button"
-              onClick={() => { setSortNewestFirst(v => !v); setVisibleCount(40); }}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-white text-slate-600 border border-blue-100 shadow-sm hover:bg-blue-50 transition-all"
+              onClick={() => { setSortMode('random'); setRandomSeed(v => v + 1); setVisibleCount(40); }}
+              className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium border shadow-sm transition-all ${sortMode === 'random' ? 'bg-blue-500 text-white border-blue-500 shadow-blue-200' : 'bg-white text-slate-600 border-blue-100 hover:bg-blue-50'}`}
+              aria-label="全部随机"
+            >
+              <Shuffle className="w-4 h-4" />全部随机
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSortMode(m => m === 'newest' ? 'oldest' : 'newest'); setVisibleCount(40); }}
+              className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium border shadow-sm transition-all ${sortMode !== 'random' ? 'bg-blue-500 text-white border-blue-500 shadow-blue-200' : 'bg-white text-slate-600 border-blue-100 hover:bg-blue-50'}`}
               aria-label="切换日期排序"
             >
-              {sortNewestFirst
-                ? <><ArrowDownWideNarrow className="w-4 h-4 text-blue-500" />最新优先</>
-                : <><ArrowUpNarrowWide className="w-4 h-4 text-blue-500" />最早优先</>}
+              {sortMode === 'oldest'
+                ? <><ArrowUpNarrowWide className="w-4 h-4" />最早优先</>
+                : <><ArrowDownWideNarrow className="w-4 h-4" />最新优先</>}
             </button>
           </div>
         </motion.div>
