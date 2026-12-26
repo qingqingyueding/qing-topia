@@ -1962,27 +1962,24 @@
               var y = py / fh;
               for (var px = 0; px < fw; px++) {
                 var x = px / fw;
-                var u = x * 1.6 + seed * .01; /* 光丝纹理坐标 */
-                var n = fbm(u * 5.2 + seed + t * .000025, y * 3.1 - t * .000012);
-                var n2 = fbm(u * 11.5 - seed - t * .000018, y * 5.0 + t * .000016);
-                var wave = .035 * Math.sin(u * 10.5 + t * .00016) + .022 * Math.sin(u * 22 - t * .00011) + .035 * (n - .5);
-                var center = baseY + wave + tilt * (x - .5);
-                var vertical = y - center;
-                var band = smooth(-.23, -.06, vertical) * (1 - smooth(.16, .38, vertical));
-                var outer = smooth(-.31, -.10, vertical) * (1 - smooth(.20, .43, vertical));
-                var dx = (x - cx) / spread; var side = Math.exp(-dx * dx * 2.2);
-                var bend = Math.sin(y * 8.5 + t * .00012) * 1.25 + Math.sin(y * 17 - t * .00008) * .48;
-                var curtains = Math.sin(u * 78 + bend + n * 5.0 + t * .00022);
-                var rays = Math.pow(Math.max(0, curtains * .5 + .5), 8);
-                var broad = Math.pow(Math.max(0, Math.sin(u * 19 + Math.sin(y * 7 + t * .0001) * 2 + n2 * 3)), 2.2);
-                var folds = .82 + .18 * broad;
-                var intensity = (band * .68 + outer * .24) * folds * (.35 + .65 * n) * side;
-                
-                intensity = clamp(intensity * 1.25);
-                var fringe = 1 - smooth(.01, .24, vertical);
-                var pink = clamp(fringe * .52 + .16 * Math.sin(u * 8 + t * .00007));
+                var u = x * 1.6 + seed * .01;
+                var n = fbm(u * 3.2 + seed + t * .00003, y * 2.4 - t * .000015);
+                var n2 = fbm(u * 7.0 - seed - t * .00002, y * 4.0 + t * .00002);
+                /* 横向一条光带：中心线带波纹和轻微随机倾斜 */
+                var line = baseY + tilt * (x - .5)
+                  + .028 * Math.sin(x * 9.0 + t * .00016 + seed)
+                  + .016 * Math.sin(x * 19.0 - t * .00011)
+                  + .03 * (n - .5);
+                var d = (y - line) / spread;
+                var core = Math.exp(-d * d * 2.4);
+                var glow = Math.exp(-d * d * .55) * .38;
+                var ends = smooth(cx - .42, cx - .12, x) * (1 - smooth(cx + .12, cx + .42, x));
+                var flow = .78 + .22 * Math.sin(x * 14.0 - t * .00028 + n2 * 4.0);
+                var intensity = clamp((core + glow) * ends * flow * (.55 + .45 * n) * 1.15);
+                var fringe = clamp(.5 - d * .55);
+                var pink = clamp(fringe * .45 + .14 * Math.sin(x * 7 + t * .00007));
                 var green = clamp(1 - pink * .82);
-                var alpha = clamp(intensity * .86);
+                var alpha = clamp(intensity * .88);
                 var i = (py * fw + px) * 4;
                 data[i] = Math.round((38 + 75 * pink + 12 * n2) * alpha);
                 data[i + 1] = Math.round((190 * green + 68 * pink) * alpha);
@@ -2020,10 +2017,10 @@
           }
           function cycle() {
             seed = Math.random() * 100;
-            cx = .24 + Math.random() * .52;
-            spread = .055 + Math.random() * .045;
-            baseY = .26 + Math.random() * .18;
-            tilt = (Math.random() - .5) * .22;
+            cx = .34 + Math.random() * .32;
+            spread = .05 + Math.random() * .04;
+            baseY = .2 + Math.random() * .3;
+            tilt = (Math.random() - .5) * .16;
             holdMs = 2600 + Math.random() * 1800;
             startAt = performance.now();
             last = 0;
