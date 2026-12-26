@@ -157,7 +157,7 @@
   pointer-events: none;
   background: radial-gradient(120% 90% at 50% 40%, #3a2a1c 0%, #120c07 72%);
   opacity: 0;
-  animation: pageFadeIn 0.75s ease forwards;
+  animation: page-fade-in 0.75s ease forwards;
 }
 
 /* 支持的浏览器再叠一层跨页交叉淡化 */
