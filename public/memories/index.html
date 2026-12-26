@@ -53,7 +53,7 @@
         height: 100dvh;
         overflow: hidden;
         background-color: #1b3a6b;
-        background-image: url('hero-1920.jpg');
+        background-image: url('hero-bg-blur.jpg');
         background-size: cover;
         background-position: 50% 65%;
       }
@@ -1901,12 +1901,13 @@
         if (back) {
           back.addEventListener('click', function (e) {
             e.preventDefault();
-            veil.style.display = 'block';
-            veil.classList.remove('hide');
             veil.classList.add('to-light');
+            veil.style.display = 'block';
+            veil.style.opacity = '0';
+            void veil.offsetWidth; // 强制重排，让透明状态先落位
             try { sessionStorage.setItem('utopia_from_memories', '1'); } catch (err) {}
-            requestAnimationFrame(function () { veil.classList.add('show'); });
-            setTimeout(function () { window.location.href = '/'; }, 950);
+            requestAnimationFrame(function () { veil.style.opacity = '1'; });
+            setTimeout(function () { window.location.href = '/'; }, 1000);
           });
         }
       })();

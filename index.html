@@ -8,6 +8,27 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v3.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />
     <title>清清乌托邦</title>
+    <style>
+      /* 从星空返回：亮色幕布渐隐，与星空页渐亮的幕布同色衔接 */
+      html.from-memories::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        pointer-events: none;
+        background: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #F0F7FF 75%);
+        animation: return-veil-fade 0.9s ease 0.05s forwards;
+      }
+      @keyframes return-veil-fade { to { opacity: 0; visibility: hidden; } }
+    </style>
+    <script>
+      try {
+        if (sessionStorage.getItem('utopia_from_memories') === '1') {
+          sessionStorage.removeItem('utopia_from_memories');
+          document.documentElement.classList.add('from-memories');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
