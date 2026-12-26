@@ -62,12 +62,12 @@
       .stage {
         position: fixed; inset: 0;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
-        padding: 72px 20px 108px;
+        padding: 56px 12px 84px;
       }
       /* 记忆片段：边角被柔和遮挡，只露出中间，像想起来的画面 */
       .frame {
         position: relative;
-        max-width: min(88vw, 980px);
+        max-width: min(96vw, 1440px);
         max-height: 100%;
         -webkit-mask-image: radial-gradient(72% 68% at 50% 50%, #000 42%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.32) 78%, transparent 92%);
         mask-image: radial-gradient(72% 68% at 50% 50%, #000 42%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.32) 78%, transparent 92%);
@@ -75,7 +75,7 @@
       .frame img {
         display: block;
         max-width: 100%;
-        max-height: calc(100dvh - 210px);
+        max-height: calc(100dvh - 150px);
         width: auto; height: auto;
         border-radius: 6px;
         filter: sepia(.28) saturate(.88) contrast(.96) brightness(1.02);
@@ -167,6 +167,7 @@
       (function () {
         var CLOUDINARY_BASE = 'https://res.cloudinary.com/drfa9k3ql/image';
         var imgEl = document.getElementById('photo');
+        var frameEl = document.querySelector('.frame');
         var captionEl = document.getElementById('caption');
         var statusEl = document.getElementById('status');
         var photos = [], idx = 0, timer = null, paused = false;
@@ -209,10 +210,10 @@
             captionEl.textContent = captionOf(r);
             captionEl.classList.add('show');
             statusEl.style.display = 'none';
-            if (imgEl.getAnimations) imgEl.getAnimations().forEach(function (a) { a.cancel(); });
+            if (frameEl.getAnimations) frameEl.getAnimations().forEach(function (a) { a.cancel(); });
             var from = zoomIn ? 1.0 : 1.16;
             var to = zoomIn ? 1.16 : 1.0;
-            imgEl.animate([
+            frameEl.animate([
               { transform: 'scale(' + from + ')', opacity: 0 },
               { transform: 'scale(' + (from + (to - from) * 0.18) + ')', opacity: 1, offset: 0.18 },
               { transform: 'scale(' + (from + (to - from) * 0.82) + ')', opacity: 1, offset: 0.82 },
