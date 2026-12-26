@@ -69,7 +69,7 @@ function PureButton() {
   };
   return (
     <>
-      {fading && <div className="pure-fade-veil" aria-hidden="true" />}
+      {fading && createPortal(<div className="pure-fade-veil" aria-hidden="true" />, document.body)}
       <a href="/pure/" onClick={handleClick} className="vip-pure-btn" aria-label="纯享回忆">
         <Crown className="w-4 h-4" />
         <span>纯享</span>
