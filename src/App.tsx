@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -620,6 +620,7 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(40);
   const [selectedImage, setSelectedImage] = useState<CloudinaryResource | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortNewestFirst, setSortNewestFirst] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
@@ -758,12 +759,14 @@ export default function App() {
   };
 
   const filteredResources = useMemo(() => {
-    if (!searchQuery.trim()) return resources;
-    const query = searchQuery.toLowerCase();
-    return resources.filter(res => 
-      res.public_id.toLowerCase().includes(query)
-    );
-  }, [resources, searchQuery]);
+    const base = !searchQuery.trim()
+      ? resources
+      : resources.filter(res => res.public_id.toLowerCase().includes(searchQuery.toLowerCase()));
+    return [...base].sort((a, b) => {
+      const diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      return sortNewestFirst ? -diff : diff;
+    });
+  }, [resources, searchQuery, sortNewestFirst]);
 
   // Infinite Scroll Logic
   useEffect(() => {
@@ -1049,6 +1052,20 @@ export default function App() {
                 {cat.name}
               </button>
             ))}
+          </div>
+
+          {/* 按日期排序切换 */}
+          <div className="flex justify-center mt-5 px-4">
+            <button
+              type="button"
+              onClick={() => { setSortNewestFirst(v => !v); setVisibleCount(40); }}
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium bg-white text-slate-600 border border-blue-100 shadow-sm hover:bg-blue-50 transition-all"
+              aria-label="切换日期排序"
+            >
+              {sortNewestFirst
+                ? <><ArrowDownWideNarrow className="w-4 h-4 text-blue-500" />最新优先</>
+                : <><ArrowUpNarrowWide className="w-4 h-4 text-blue-500" />最早优先</>}
+            </button>
           </div>
         </motion.div>
       </section>
