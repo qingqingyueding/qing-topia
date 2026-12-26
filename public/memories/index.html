@@ -389,15 +389,6 @@
         transition-duration: 0.9s;
       }
 
-      /* 极光画布：低分辨率光场放大渲染，screen 混合叠在星空上 */
-      .aurora {
-        position: absolute; inset: 0;
-        width: 100%; height: 100%;
-        z-index: 3;
-        pointer-events: none;
-        mix-blend-mode: screen;
-      }
-      @media (prefers-reduced-motion: reduce) { .aurora { display: none; } }
       @view-transition { navigation: auto; }
       ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
     </style>
@@ -406,7 +397,6 @@
     <div id="pageVeil" aria-hidden="true"></div>
     <main class="scene" id="scene">
       <div class="deep" id="deep"></div>
-      <canvas class="aurora" id="auroraCanvas" aria-hidden="true"></canvas>
       <div class="tilt" id="tilt">
         <img class="hero" id="hero" alt="两个人坐在草地上，望着银河横贯的星空" />
         <canvas class="layer" id="stars"></canvas>
@@ -1924,110 +1914,6 @@
         }
       })();
 
-        /* 极光：参考真实极光演示页的低分辨率噪声光场算法，
-           随机种子/位置/宽度浮现 3~5 秒后消散，只在可见时渲染 */
-        (function () {
-          var canvas = document.getElementById('auroraCanvas');
-          if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          var ctx = canvas.getContext('2d');
-          var field = document.createElement('canvas');
-          var fctx = field.getContext('2d');
-          var W = 0, H = 0, fw = 0, fh = 0;
-          function resize() {
-            W = window.innerWidth; H = window.innerHeight;
-            canvas.width = W; canvas.height = H;
-            var scale = Math.min(1, 620 / W, 360 / H);
-            fw = Math.max(220, Math.round(W * scale));
-            fh = Math.max(130, Math.round(H * scale));
-            field.width = fw; field.height = fh;
-          }
-          window.addEventListener('resize', resize); resize();
-          function clamp(v) { return Math.max(0, Math.min(1, v)); }
-          function smooth(a, b, x) { var t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }
-          function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
-          function noise(x, y) {
-            var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-            var a = hash(ix + iy * 157), b = hash(ix + 1 + iy * 157);
-            var c = hash(ix + (iy + 1) * 157), d = hash(ix + 1 + (iy + 1) * 157);
-            return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
-          }
-          function fbm(x, y) {
-            return noise(x, y) * .55 + noise(x * 2.03 + 17, y * 1.8 + 9) * .28 + noise(x * 4.1 - 5, y * 3.7 + 21) * .17;
-          }
-          var seed = 0, cx = .5, spread = 1, baseY = .34, tilt = 0;
-          function render(t) {
-            var im = fctx.createImageData(fw, fh), data = im.data;
-            for (var py = 0; py < fh; py++) {
-              var y = py / fh;
-              for (var px = 0; px < fw; px++) {
-                var x = px / fw;
-                var u = x * 1.6 + seed * .01;
-                var n = fbm(u * 3.2 + seed + t * .00003, y * 2.4 - t * .000015);
-                var n2 = fbm(u * 7.0 - seed - t * .00002, y * 4.0 + t * .00002);
-                /* 横向一条光带：中心线带波纹和轻微随机倾斜 */
-                var line = baseY + tilt * (x - .5)
-                  + .028 * Math.sin(x * 9.0 + t * .00016 + seed)
-                  + .016 * Math.sin(x * 19.0 - t * .00011)
-                  + .03 * (n - .5);
-                var d = (y - line) / spread;
-                var core = Math.exp(-d * d * 2.4);
-                var glow = Math.exp(-d * d * .55) * .38;
-                var ends = smooth(cx - .42, cx - .12, x) * (1 - smooth(cx + .12, cx + .42, x));
-                var flow = .78 + .22 * Math.sin(x * 14.0 - t * .00028 + n2 * 4.0);
-                var intensity = clamp((core + glow) * ends * flow * (.55 + .45 * n) * 1.15);
-                var fringe = clamp(.5 - d * .55);
-                var pink = clamp(fringe * .45 + .14 * Math.sin(x * 7 + t * .00007));
-                var green = clamp(1 - pink * .82);
-                var alpha = clamp(intensity * .88);
-                var i = (py * fw + px) * 4;
-                data[i] = Math.round((38 + 75 * pink + 12 * n2) * alpha);
-                data[i + 1] = Math.round((190 * green + 68 * pink) * alpha);
-                data[i + 2] = Math.round((150 + 78 * pink + 30 * (1 - green)) * alpha);
-                data[i + 3] = Math.round(alpha * 255);
-              }
-            }
-            fctx.putImageData(im, 0, 0);
-          }
-          var startAt = 0, holdMs = 0, raf = 0, last = 0;
-          function frame(now) {
-            if (now - last >= 33) {
-              last = now;
-              var el = now - startAt;
-              var env = smooth(0, 1400, el) * (1 - smooth(holdMs, holdMs + 1600, el));
-              ctx.clearRect(0, 0, W, H);
-              if (env > 0.003) {
-                render(now);
-                ctx.save();
-                ctx.imageSmoothingEnabled = true;
-                ctx.globalAlpha = .34 * env; ctx.drawImage(field, -W * .015, -H * .015, W * 1.03, H * 1.03);
-                ctx.globalAlpha = .88 * env; ctx.drawImage(field, 0, 0, W, H);
-                ctx.globalAlpha = .22 * env;
-                try { ctx.filter = 'blur(13px)'; } catch (e) {}
-                ctx.drawImage(field, 0, 0, W, H);
-                ctx.restore();
-              }
-              if (el > holdMs + 1800) {
-                ctx.clearRect(0, 0, W, H);
-                setTimeout(cycle, 9000 + Math.random() * 13000);
-                return;
-              }
-            }
-            raf = requestAnimationFrame(frame);
-          }
-          function cycle() {
-            seed = Math.random() * 100;
-            cx = .34 + Math.random() * .32;
-            spread = .05 + Math.random() * .04;
-            baseY = .2 + Math.random() * .3;
-            tilt = (Math.random() - .5) * .16;
-            holdMs = 2600 + Math.random() * 1800;
-            startAt = performance.now();
-            last = 0;
-            raf = requestAnimationFrame(frame);
-          }
-          setTimeout(cycle, 3000 + Math.random() * 3500);
-        })();
     </script>
   </body>
 </html>
