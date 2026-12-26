@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide, Shuffle } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide, Shuffle, Heart, FolderHeart } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -47,6 +47,10 @@ interface GalleryItemProps {
   key?: string | number;
   resource: CloudinaryResource;
   onClick: () => void;
+  isFavorite?: boolean;
+  onToggleFavorite?: (resource: CloudinaryResource) => void;
+  isAdmin?: boolean;
+  onDelete?: (resource: CloudinaryResource) => void;
 }
 
 function shuffle(arr) {
@@ -547,9 +551,13 @@ function AddUserButton() {
 }
 
 // Gallery Item Component to manage local loading state and prevent flickering
-  const GalleryItem = ({ 
-  resource, 
-  onClick 
+  const GalleryItem = ({
+  resource,
+  onClick,
+  isFavorite,
+  onToggleFavorite,
+  isAdmin,
+  onDelete
 }: GalleryItemProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -593,6 +601,30 @@ function AddUserButton() {
         onError={() => setHasError(true)}
       />
       
+      <div className="absolute top-3 right-3 z-10 flex gap-2">
+        {onToggleFavorite && (
+          <button
+            type="button"
+            aria-label={isFavorite ? '取消收藏' : '收藏'}
+            title={isFavorite ? '取消收藏' : '收藏'}
+            onClick={(e) => { e.stopPropagation(); onToggleFavorite(resource); }}
+            className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all ${isFavorite ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/40' : 'bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white'}`}
+          >
+            <Heart className="w-4.5 h-4.5" fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+        )}
+        {isAdmin && onDelete && (
+          <button
+            type="button"
+            aria-label="删除图片"
+            title="删除图片"
+            onClick={(e) => { e.stopPropagation(); onDelete(resource); }}
+            className="w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
+      </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-5 pointer-events-none">
         <div className="flex items-center justify-between text-white">
           <span className="text-sm font-medium truncate pr-4">
@@ -623,6 +655,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<'random' | 'newest' | 'oldest'>(() => (localStorage.getItem('utopia_sort_mode') as 'random' | 'newest' | 'oldest') || 'random');
   const [randomSeed, setRandomSeed] = useState(0);
+  const [favorites, setFavorites] = useState<CloudinaryResource[]>([]);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
@@ -755,15 +790,67 @@ export default function App() {
     }
   }, [fetchData, isLoggedIn]);
 
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    fetch('/api/favorites', { headers: authHeaders() })
+      .then(r => r.ok ? r.json() : { resources: [] })
+      .then(d => setFavorites(Array.isArray(d.resources) ? d.resources : []))
+      .catch(() => {});
+    fetch('/api/me', { headers: authHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setIsAdmin(!!d?.isAdmin))
+      .catch(() => {});
+  }, [isLoggedIn]);
+
+  const favoriteIds = useMemo(() => new Set(favorites.map(f => f.public_id)), [favorites]);
+
+  const toggleFavorite = useCallback(async (resource: CloudinaryResource) => {
+    const isFav = favoriteIds.has(resource.public_id);
+    setFavorites(prev => isFav ? prev.filter(f => f.public_id !== resource.public_id) : [resource, ...prev]);
+    try {
+      if (isFav) {
+        await fetch(`/api/favorites?public_id=${encodeURIComponent(resource.public_id)}`, { method: 'DELETE', headers: authHeaders() });
+      } else {
+        await fetch('/api/favorites', {
+          method: 'POST',
+          headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify(resource),
+        });
+      }
+    } catch {}
+  }, [favoriteIds]);
+
+  const deleteImage = useCallback(async (resource: CloudinaryResource) => {
+    const name = resource.public_id.split('/').pop();
+    if (!window.confirm(`确定要删除这张图片吗？\n\n${name}\n\n删除后无法恢复。`)) return;
+    try {
+      const res = await fetch(`/api/images?public_id=${encodeURIComponent(resource.public_id)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        window.alert(d.error || '删除失败，请稍后再试');
+        return;
+      }
+      setResources(prev => prev.filter(r => r.public_id !== resource.public_id));
+      setFavorites(prev => prev.filter(f => f.public_id !== resource.public_id));
+      setSelectedImage(prev => prev?.public_id === resource.public_id ? null : prev);
+    } catch {
+      window.alert('删除失败，请稍后再试');
+    }
+  }, []);
+
   const getImageUrl = (resource: CloudinaryResource, width?: number) => {
     const transform = width ? `c_limit,w_${width}/` : '';
     return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/${transform}v${resource.version}/${resource.public_id}.${resource.format}`;
   };
 
   const filteredResources = useMemo(() => {
+    const source = showFavorites ? favorites : resources;
     const base = !searchQuery.trim()
-      ? resources
-      : resources.filter(res => res.public_id.toLowerCase().includes(searchQuery.toLowerCase()));
+      ? source
+      : source.filter(res => res.public_id.toLowerCase().includes(searchQuery.toLowerCase()));
     if (sortMode === 'random') {
       const arr = [...base];
       let seed = randomSeed * 9301 + arr.length * 49297 + 233280;
@@ -778,7 +865,7 @@ export default function App() {
       const diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       return sortMode === 'newest' ? -diff : diff;
     });
-  }, [resources, searchQuery, sortMode, randomSeed]);
+  }, [resources, favorites, showFavorites, searchQuery, sortMode, randomSeed]);
 
   // Infinite Scroll Logic
   useEffect(() => {
@@ -1054,9 +1141,9 @@ export default function App() {
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
-                onClick={() => setActiveCategory(cat)}
+                onClick={() => { setShowFavorites(false); setActiveCategory(cat); }}
                 className={`px-4 py-2 md:px-6 md:py-2.5 rounded-full text-sm md:text-base font-medium transition-all duration-300 ${
-                  activeCategory.id === cat.id
+                  !showFavorites && activeCategory.id === cat.id
                     ? 'bg-blue-500 text-white shadow-lg shadow-blue-200'
                     : 'bg-white text-slate-600 hover:bg-blue-50 border border-blue-50'
                 }`}
@@ -1064,6 +1151,16 @@ export default function App() {
                 {cat.name}
               </button>
             ))}
+            <button
+              onClick={() => { setShowFavorites(true); setVisibleCount(40); }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 md:px-6 md:py-2.5 rounded-full text-sm md:text-base font-medium transition-all duration-300 ${
+                showFavorites
+                  ? 'bg-rose-500 text-white shadow-lg shadow-rose-200'
+                  : 'bg-white text-rose-500 hover:bg-rose-50 border border-rose-100'
+              }`}
+            >
+              <FolderHeart className="w-4 h-4" />收藏夹{favorites.length > 0 ? ` (${favorites.length})` : ''}
+            </button>
           </div>
 
           {/* 按日期排序切换 */}
@@ -1115,7 +1212,7 @@ export default function App() {
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Search className="w-8 h-8 text-slate-300" />
             </div>
-            <p className="text-slate-500">未找到与 "{searchQuery}" 相关的图片</p>
+            <p className="text-slate-500">{showFavorites && !searchQuery ? '收藏夹还是空的，看到喜欢的图片点爱心收藏吧' : `未找到与 "${searchQuery}" 相关的图片`}</p>
           </div>
         ) : (
           <div 
@@ -1127,10 +1224,14 @@ export default function App() {
             {columns.map((column, colIndex) => (
               <div key={colIndex} className="flex flex-col gap-6">
                 {column.map((resource) => (
-                  <GalleryItem 
+                  <GalleryItem
                     key={resource.public_id}
                     resource={resource}
                     onClick={() => setSelectedImage(resource)}
+                    isFavorite={favoriteIds.has(resource.public_id)}
+                    onToggleFavorite={toggleFavorite}
+                    isAdmin={isAdmin}
+                    onDelete={deleteImage}
                   />
                 ))}
               </div>
@@ -1273,6 +1374,28 @@ export default function App() {
             >
               <X className="w-6 h-6" />
             </motion.button>
+            <div className="absolute top-6 left-6 z-[60] flex gap-3">
+              <button
+                type="button"
+                aria-label={favoriteIds.has(selectedImage.public_id) ? '取消收藏' : '收藏'}
+                title={favoriteIds.has(selectedImage.public_id) ? '取消收藏' : '收藏'}
+                onClick={(e) => { e.stopPropagation(); toggleFavorite(selectedImage); }}
+                className={`w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-md transition-colors ${favoriteIds.has(selectedImage.public_id) ? 'bg-rose-500 text-white' : 'bg-white/10 hover:bg-rose-500 text-white'}`}
+              >
+                <Heart className="w-5 h-5" fill={favoriteIds.has(selectedImage.public_id) ? 'currentColor' : 'none'} />
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  aria-label="删除图片"
+                  title="删除图片"
+                  onClick={(e) => { e.stopPropagation(); deleteImage(selectedImage); }}
+                  className="w-12 h-12 bg-white/10 hover:bg-red-500 text-white rounded-full flex items-center justify-center backdrop-blur-md transition-colors"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              )}
+            </div>
 
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
