@@ -620,7 +620,7 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(40);
   const [selectedImage, setSelectedImage] = useState<CloudinaryResource | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortMode, setSortMode] = useState<'random' | 'newest' | 'oldest'>('random');
+  const [sortMode, setSortMode] = useState<'random' | 'newest' | 'oldest'>(() => (localStorage.getItem('utopia_sort_mode') as 'random' | 'newest' | 'oldest') || 'random');
   const [randomSeed, setRandomSeed] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -1069,7 +1069,7 @@ export default function App() {
           <div className="flex justify-center gap-2 md:gap-3 mt-5 px-4">
             <button
               type="button"
-              onClick={() => { setSortMode('random'); setRandomSeed(v => v + 1); setVisibleCount(40); }}
+              onClick={() => { setSortMode('random'); localStorage.setItem('utopia_sort_mode', 'random'); setRandomSeed(v => v + 1); setVisibleCount(40); }}
               className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium border shadow-sm transition-all ${sortMode === 'random' ? 'bg-blue-500 text-white border-blue-500 shadow-blue-200' : 'bg-white text-slate-600 border-blue-100 hover:bg-blue-50'}`}
               aria-label="全部随机"
             >
@@ -1077,7 +1077,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => { setSortMode(m => m === 'newest' ? 'oldest' : 'newest'); setVisibleCount(40); }}
+              onClick={() => { setSortMode(m => { const next = m === 'newest' ? 'oldest' : 'newest'; localStorage.setItem('utopia_sort_mode', next); return next; }); setVisibleCount(40); }}
               className={`inline-flex items-center gap-2 px-5 py-2 rounded-full text-sm font-medium border shadow-sm transition-all ${sortMode !== 'random' ? 'bg-blue-500 text-white border-blue-500 shadow-blue-200' : 'bg-white text-slate-600 border-blue-100 hover:bg-blue-50'}`}
               aria-label="切换日期排序"
             >
