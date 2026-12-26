@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon-v3.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v3.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />
     <title>星空回忆 · 清清乌托邦</title>
     <script>
       /* 星空回忆需要登录：与主站共用 localStorage 登录态与 JWT 令牌。
@@ -705,16 +705,16 @@
         var pid = String(r.public_id).split('/').map(function (seg) {
           return encodeURIComponent(seg);
         }).join('/');
-        return CLOUDINARY_BASE + '/upload/f_auto,q_auto,c_limit,w_1200,h_1200/v' +
+        return CLOUDINARY_BASE + '/upload/f_auto,q_auto:best,c_limit,w_2048,h_2048/v' +
           r.version + '/' + pid + '.' + r.format;
       }
 
-      /* 背景小图用缩略图参数，省流量也加载快；近层 w_400、中层 w_320、远层 w_200 */
+      /* 背景小图用缩略图参数；近层 w_640、中层 w_480、远层 w_320，保证高清屏不糊 */
       function photoThumbUrl(r, w) {
         var pid = String(r.public_id).split('/').map(function (seg) {
           return encodeURIComponent(seg);
         }).join('/');
-        return CLOUDINARY_BASE + '/upload/f_auto,q_auto,c_limit,w_' + (w || 320) + '/v' +
+        return CLOUDINARY_BASE + '/upload/f_auto,q_auto:good,c_limit,w_' + (w || 480) + '/v' +
           r.version + '/' + pid + '.' + r.format;
       }
 
@@ -790,28 +790,28 @@
             { x: 87, y: 38, w: 110, depth: 1.00, alpha: 0.42, blur: 0 },
             { x: 85, y: 85, w: 112, depth: 0.92, alpha: 0.39, blur: 0.2 },
             /* 中层 */
-            { x: 84, y: 11, w: 90, depth: 0.70, alpha: 0.28, blur: 1.0 },
-            { x: 9, y: 42, w: 82, depth: 0.62, alpha: 0.25, blur: 1.1 },
-            { x: 91, y: 58, w: 88, depth: 0.68, alpha: 0.27, blur: 1.0 },
-            { x: 15, y: 88, w: 92, depth: 0.72, alpha: 0.30, blur: 0.9 },
-            { x: 50, y: 7, w: 84, depth: 0.58, alpha: 0.24, blur: 1.2 },
-            { x: 10, y: 64, w: 86, depth: 0.64, alpha: 0.26, blur: 1.1 },
+            { x: 84, y: 11, w: 90, depth: 0.70, alpha: 0.28, blur: 0.7 },
+            { x: 9, y: 42, w: 82, depth: 0.62, alpha: 0.25, blur: 0.8 },
+            { x: 91, y: 58, w: 88, depth: 0.68, alpha: 0.27, blur: 0.7 },
+            { x: 15, y: 88, w: 92, depth: 0.72, alpha: 0.30, blur: 0.6 },
+            { x: 50, y: 7, w: 84, depth: 0.58, alpha: 0.24, blur: 0.9 },
+            { x: 10, y: 64, w: 86, depth: 0.64, alpha: 0.26, blur: 0.8 },
             /* 远层 */
-            { x: 68, y: 6, w: 54, depth: 0.33, alpha: 0.14, blur: 2.8 },
-            { x: 32, y: 6.5, w: 52, depth: 0.35, alpha: 0.15, blur: 2.6 },
-            { x: 92, y: 72, w: 58, depth: 0.40, alpha: 0.17, blur: 2.4 },
-            { x: 7, y: 24, w: 54, depth: 0.38, alpha: 0.16, blur: 2.5 },
-            { x: 93, y: 22, w: 56, depth: 0.36, alpha: 0.15, blur: 2.7 },
-            { x: 28, y: 19, w: 56, depth: 0.34, alpha: 0.14, blur: 2.9 },
-            { x: 72, y: 19, w: 58, depth: 0.37, alpha: 0.16, blur: 2.6 },
-            { x: 50, y: 16, w: 48, depth: 0.31, alpha: 0.12, blur: 3.2 },
-            { x: 4.5, y: 33, w: 48, depth: 0.33, alpha: 0.13, blur: 3.0 },
-            { x: 95.5, y: 30, w: 48, depth: 0.34, alpha: 0.13, blur: 2.9 },
-            { x: 5, y: 53, w: 50, depth: 0.34, alpha: 0.14, blur: 2.9 },
-            { x: 6, y: 77, w: 48, depth: 0.33, alpha: 0.13, blur: 3.0 },
-            { x: 28, y: 80, w: 52, depth: 0.33, alpha: 0.13, blur: 3.0 },
-            { x: 72, y: 78, w: 52, depth: 0.34, alpha: 0.13, blur: 2.9 },
-            { x: 94, y: 93, w: 50, depth: 0.32, alpha: 0.12, blur: 3.1 },
+            { x: 68, y: 6, w: 54, depth: 0.33, alpha: 0.14, blur: 1.9 },
+            { x: 32, y: 6.5, w: 52, depth: 0.35, alpha: 0.15, blur: 1.7 },
+            { x: 92, y: 72, w: 58, depth: 0.40, alpha: 0.17, blur: 1.5 },
+            { x: 7, y: 24, w: 54, depth: 0.38, alpha: 0.16, blur: 1.6 },
+            { x: 93, y: 22, w: 56, depth: 0.36, alpha: 0.15, blur: 1.8 },
+            { x: 28, y: 19, w: 56, depth: 0.34, alpha: 0.14, blur: 2.0 },
+            { x: 72, y: 19, w: 58, depth: 0.37, alpha: 0.16, blur: 1.7 },
+            { x: 50, y: 16, w: 48, depth: 0.31, alpha: 0.12, blur: 2.3 },
+            { x: 4.5, y: 33, w: 48, depth: 0.33, alpha: 0.13, blur: 2.1 },
+            { x: 95.5, y: 30, w: 48, depth: 0.34, alpha: 0.13, blur: 2.0 },
+            { x: 5, y: 53, w: 50, depth: 0.34, alpha: 0.14, blur: 2.0 },
+            { x: 6, y: 77, w: 48, depth: 0.33, alpha: 0.13, blur: 2.1 },
+            { x: 28, y: 80, w: 52, depth: 0.33, alpha: 0.13, blur: 2.1 },
+            { x: 72, y: 78, w: 52, depth: 0.34, alpha: 0.13, blur: 2.0 },
+            { x: 94, y: 93, w: 50, depth: 0.32, alpha: 0.12, blur: 2.2 },
           ];
         }
         return [
@@ -821,43 +821,43 @@
           { x: 11, y: 79, w: 142, depth: 0.90, alpha: 0.38, blur: 0.3 },
           { x: 89, y: 80, w: 148, depth: 0.93, alpha: 0.39, blur: 0.2 },
           /* 中层 */
-          { x: 88, y: 15, w: 118, depth: 0.70, alpha: 0.28, blur: 1.0 },
-          { x: 7.5, y: 48, w: 104, depth: 0.62, alpha: 0.25, blur: 1.1 },
-          { x: 26, y: 9, w: 98, depth: 0.55, alpha: 0.24, blur: 1.2 },
-          { x: 73, y: 8.5, w: 108, depth: 0.60, alpha: 0.27, blur: 1.0 },
-          { x: 29, y: 90, w: 102, depth: 0.58, alpha: 0.23, blur: 1.2 },
-          { x: 68, y: 90.5, w: 100, depth: 0.60, alpha: 0.24, blur: 1.1 },
-          { x: 15, y: 58, w: 96, depth: 0.60, alpha: 0.24, blur: 1.2 },
-          { x: 84, y: 63, w: 110, depth: 0.66, alpha: 0.27, blur: 1.0 },
-          { x: 38, y: 7.5, w: 92, depth: 0.55, alpha: 0.23, blur: 1.3 },
+          { x: 88, y: 15, w: 118, depth: 0.70, alpha: 0.28, blur: 0.7 },
+          { x: 7.5, y: 48, w: 104, depth: 0.62, alpha: 0.25, blur: 0.8 },
+          { x: 26, y: 9, w: 98, depth: 0.55, alpha: 0.24, blur: 0.9 },
+          { x: 73, y: 8.5, w: 108, depth: 0.60, alpha: 0.27, blur: 0.7 },
+          { x: 29, y: 90, w: 102, depth: 0.58, alpha: 0.23, blur: 0.9 },
+          { x: 68, y: 90.5, w: 100, depth: 0.60, alpha: 0.24, blur: 0.8 },
+          { x: 15, y: 58, w: 96, depth: 0.60, alpha: 0.24, blur: 0.9 },
+          { x: 84, y: 63, w: 110, depth: 0.66, alpha: 0.27, blur: 0.7 },
+          { x: 38, y: 7.5, w: 92, depth: 0.55, alpha: 0.23, blur: 1.0 },
           /* 远层：最多，小而淡、虚化重，像更深处的碎片 */
-          { x: 50, y: 6.5, w: 66, depth: 0.35, alpha: 0.16, blur: 2.6 },
-          { x: 62, y: 6, w: 54, depth: 0.32, alpha: 0.13, blur: 3.0 },
-          { x: 18, y: 35, w: 76, depth: 0.40, alpha: 0.18, blur: 2.2 },
-          { x: 82, y: 31, w: 82, depth: 0.42, alpha: 0.19, blur: 2.0 },
-          { x: 22, y: 70, w: 68, depth: 0.38, alpha: 0.15, blur: 2.8 },
-          { x: 77, y: 73, w: 72, depth: 0.39, alpha: 0.16, blur: 2.6 },
-          { x: 95, y: 18, w: 60, depth: 0.34, alpha: 0.14, blur: 2.9 },
-          { x: 5, y: 31, w: 58, depth: 0.36, alpha: 0.15, blur: 2.7 },
-          { x: 95, y: 64, w: 64, depth: 0.37, alpha: 0.16, blur: 2.5 },
-          { x: 5.5, y: 92, w: 64, depth: 0.35, alpha: 0.15, blur: 2.7 },
-          { x: 38, y: 92.5, w: 58, depth: 0.33, alpha: 0.13, blur: 3.0 },
-          { x: 94, y: 93, w: 60, depth: 0.34, alpha: 0.14, blur: 2.9 },
-          { x: 33, y: 18, w: 62, depth: 0.34, alpha: 0.14, blur: 2.9 },
-          { x: 67, y: 19, w: 64, depth: 0.36, alpha: 0.15, blur: 2.7 },
-          { x: 33, y: 82, w: 60, depth: 0.35, alpha: 0.14, blur: 2.8 },
-          { x: 4.5, y: 8.5, w: 54, depth: 0.33, alpha: 0.13, blur: 3.0 },
-          { x: 20, y: 26, w: 58, depth: 0.36, alpha: 0.15, blur: 2.7 },
-          { x: 25, y: 44, w: 52, depth: 0.32, alpha: 0.12, blur: 3.2 },
-          { x: 26, y: 60, w: 54, depth: 0.34, alpha: 0.13, blur: 3.0 },
-          { x: 19, y: 92, w: 56, depth: 0.34, alpha: 0.14, blur: 2.9 },
-          { x: 55, y: 87, w: 50, depth: 0.31, alpha: 0.11, blur: 3.3 },
-          { x: 82, y: 91, w: 56, depth: 0.35, alpha: 0.14, blur: 2.8 },
-          { x: 74, y: 57, w: 54, depth: 0.33, alpha: 0.13, blur: 3.0 },
-          { x: 75, y: 42, w: 52, depth: 0.32, alpha: 0.12, blur: 3.2 },
-          { x: 95, y: 7, w: 52, depth: 0.32, alpha: 0.12, blur: 3.1 },
-          { x: 57, y: 13.5, w: 50, depth: 0.31, alpha: 0.11, blur: 3.3 },
-          { x: 43, y: 13.5, w: 50, depth: 0.31, alpha: 0.11, blur: 3.3 },
+          { x: 50, y: 6.5, w: 66, depth: 0.35, alpha: 0.16, blur: 1.7 },
+          { x: 62, y: 6, w: 54, depth: 0.32, alpha: 0.13, blur: 2.1 },
+          { x: 18, y: 35, w: 76, depth: 0.40, alpha: 0.18, blur: 1.9 },
+          { x: 82, y: 31, w: 82, depth: 0.42, alpha: 0.19, blur: 1.7 },
+          { x: 22, y: 70, w: 68, depth: 0.38, alpha: 0.15, blur: 1.9 },
+          { x: 77, y: 73, w: 72, depth: 0.39, alpha: 0.16, blur: 1.7 },
+          { x: 95, y: 18, w: 60, depth: 0.34, alpha: 0.14, blur: 2.0 },
+          { x: 5, y: 31, w: 58, depth: 0.36, alpha: 0.15, blur: 1.8 },
+          { x: 95, y: 64, w: 64, depth: 0.37, alpha: 0.16, blur: 1.6 },
+          { x: 5.5, y: 92, w: 64, depth: 0.35, alpha: 0.15, blur: 1.8 },
+          { x: 38, y: 92.5, w: 58, depth: 0.33, alpha: 0.13, blur: 2.1 },
+          { x: 94, y: 93, w: 60, depth: 0.34, alpha: 0.14, blur: 2.0 },
+          { x: 33, y: 18, w: 62, depth: 0.34, alpha: 0.14, blur: 2.0 },
+          { x: 67, y: 19, w: 64, depth: 0.36, alpha: 0.15, blur: 1.8 },
+          { x: 33, y: 82, w: 60, depth: 0.35, alpha: 0.14, blur: 1.9 },
+          { x: 4.5, y: 8.5, w: 54, depth: 0.33, alpha: 0.13, blur: 2.1 },
+          { x: 20, y: 26, w: 58, depth: 0.36, alpha: 0.15, blur: 1.8 },
+          { x: 25, y: 44, w: 52, depth: 0.32, alpha: 0.12, blur: 2.3 },
+          { x: 26, y: 60, w: 54, depth: 0.34, alpha: 0.13, blur: 2.1 },
+          { x: 19, y: 92, w: 56, depth: 0.34, alpha: 0.14, blur: 2.0 },
+          { x: 55, y: 87, w: 50, depth: 0.31, alpha: 0.11, blur: 2.4 },
+          { x: 82, y: 91, w: 56, depth: 0.35, alpha: 0.14, blur: 1.9 },
+          { x: 74, y: 57, w: 54, depth: 0.33, alpha: 0.13, blur: 2.1 },
+          { x: 75, y: 42, w: 52, depth: 0.32, alpha: 0.12, blur: 2.3 },
+          { x: 95, y: 7, w: 52, depth: 0.32, alpha: 0.12, blur: 2.2 },
+          { x: 57, y: 13.5, w: 50, depth: 0.31, alpha: 0.11, blur: 2.4 },
+          { x: 43, y: 13.5, w: 50, depth: 0.31, alpha: 0.11, blur: 2.4 },
         ];
       }
 
@@ -914,7 +914,7 @@
           if (item.fails <= 6) assignBgPhoto(item, pickBgPhoto(), item.enterImmediate);
           else { item.photo = null; item.phase = 'empty'; }
         };
-        pre.src = photoThumbUrl(r, item.slot.w > 130 ? 400 : (item.slot.depth < 0.5 ? 200 : 320));
+        pre.src = photoThumbUrl(r, item.slot.w > 130 ? 640 : (item.slot.depth < 0.5 ? 320 : 480));
       }
 
       /* 让一张小图在原位置、原尺寸直接渐隐消失（只动画 opacity，
@@ -1423,8 +1423,8 @@
         var mobile = W <= 640;
         var maxW = lerp((mobile ? 0.86 : 0.72) * W, 0.88 * W, enlargeK);
         var maxH = lerp((mobile ? 0.62 : 0.68) * H, 0.82 * H, enlargeK);
-        var natScale = Math.min(1, 1200 / w, 1200 / h);
-        var cap = w * natScale * lerp(1.25, 1.75, enlargeK);
+        var natScale = Math.min(1, 2048 / w, 2048 / h);
+        var cap = w * natScale * lerp(1.0, 1.3, enlargeK);
         var dispW = Math.min(maxW, maxH * aspect, cap);
         var dispH = dispW / aspect;
         if (force || Math.abs(dispW - lastLayoutW) > 0.5 || Math.abs(dispH - lastLayoutH) > 0.5) {
