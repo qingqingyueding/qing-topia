@@ -389,49 +389,13 @@
         transition-duration: 0.9s;
       }
 
-      /* 极光：JS 随机方向/大小/位置浮现，光带内部持续流动 */
+      /* 极光画布：低分辨率光场放大渲染，screen 混合叠在星空上 */
       .aurora {
-        position: absolute;
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
         z-index: 3;
         pointer-events: none;
-        opacity: 0;
         mix-blend-mode: screen;
-        transition: opacity 1.4s ease;
-        will-change: opacity, transform;
-      }
-      .aurora.show { opacity: 1; }
-      .aurora::before, .aurora::after {
-        content: '';
-        position: absolute; inset: 0;
-        /* 单层椭圆羽化蒙版，四周全部淡出，不留任何直边 */
-        -webkit-mask-image: radial-gradient(68% 72% at 50% 44%, #000 26%, rgba(0,0,0,.5) 54%, rgba(0,0,0,.18) 72%, transparent 86%);
-        mask-image: radial-gradient(68% 72% at 50% 44%, #000 26%, rgba(0,0,0,.5) 54%, rgba(0,0,0,.18) 72%, transparent 86%);
-      }
-      /* 光幕主体：上绿下紫的垂落色带 + 细密竖向光丝 */
-      .aurora::before {
-        background:
-          repeating-linear-gradient(93deg, rgba(190,255,225,0) 0 5px, rgba(190,255,225,.20) 7px, rgba(190,255,225,0) 11px, rgba(120,255,210,0) 15px, rgba(120,255,210,.13) 17px, rgba(120,255,210,0) 22px),
-          linear-gradient(to bottom, rgba(64,255,175,.50) 0%, rgba(70,230,205,.42) 34%, rgba(95,190,255,.34) 58%, rgba(175,115,255,.30) 82%, rgba(175,115,255,0) 100%);
-        background-size: 130% 100%, 100% 100%;
-        filter: blur(7px);
-        animation: auroraFlowA 8s ease-in-out infinite alternate;
-      }
-      /* 第二层光幕错开流动，增加层次 */
-      .aurora::after {
-        background:
-          repeating-linear-gradient(88deg, rgba(210,255,240,0) 0 8px, rgba(210,255,240,.15) 10px, rgba(210,255,240,0) 16px),
-          linear-gradient(to bottom, rgba(90,255,200,.34) 0%, rgba(110,215,255,.28) 45%, rgba(190,130,255,.24) 85%, rgba(190,130,255,0) 100%);
-        background-size: 120% 100%, 100% 100%;
-        filter: blur(11px);
-        animation: auroraFlowB 11s ease-in-out infinite alternate;
-      }
-      @keyframes auroraFlowA {
-        from { background-position: 0% 0, 0 0; transform: skewX(-5deg) translateY(0); }
-        to { background-position: 26% 0, 0 0; transform: skewX(4deg) translateY(3%); }
-      }
-      @keyframes auroraFlowB {
-        from { background-position: 22% 0, 0 0; transform: skewX(4deg) translateY(2%); }
-        to { background-position: -8% 0, 0 0; transform: skewX(-4deg) translateY(-1.5%); }
       }
       @media (prefers-reduced-motion: reduce) { .aurora { display: none; } }
       @view-transition { navigation: auto; }
@@ -442,7 +406,7 @@
     <div id="pageVeil" aria-hidden="true"></div>
     <main class="scene" id="scene">
       <div class="deep" id="deep"></div>
-      <div class="aurora" aria-hidden="true"></div>
+      <canvas class="aurora" id="auroraCanvas" aria-hidden="true"></canvas>
       <div class="tilt" id="tilt">
         <img class="hero" id="hero" alt="两个人坐在草地上，望着银河横贯的星空" />
         <canvas class="layer" id="stars"></canvas>
@@ -1960,30 +1924,112 @@
         }
       })();
 
-        /* 极光随机浮现：方向、大小、位置每次都不同 */
+        /* 极光：参考真实极光演示页的低分辨率噪声光场算法，
+           随机种子/位置/宽度浮现 3~5 秒后消散，只在可见时渲染 */
         (function () {
-          var aurora = document.querySelector('.aurora');
-          if (!aurora || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          function cycle() {
-            var w = 36 + Math.random() * 34;          /* 宽度 36%~70%，窄光幕 */
-            var h = 42 + Math.random() * 30;          /* 高度 42%~72% */
-            var left = 2 + Math.random() * 55;        /* 左右位置随机 */
-            var top = -14 + Math.random() * 20;       /* 上下位置随机 */
-            var rot = -14 + Math.random() * 28;       /* 倾斜方向随机 */
-            var flip = Math.random() < 0.5 ? -1 : 1;  /* 左右镜像随机 */
-            aurora.style.width = w + '%';
-            aurora.style.height = h + '%';
-            aurora.style.left = left + '%';
-            aurora.style.top = top + '%';
-            aurora.style.transform = 'rotate(' + rot + 'deg) scaleX(' + flip + ')';
-            aurora.classList.add('show');
-            var hold = 2600 + Math.random() * 1800;   /* 停留约 3~5 秒 */
-            setTimeout(function () {
-              aurora.classList.remove('show');
-              setTimeout(cycle, 9000 + Math.random() * 13000); /* 间隔 9~22 秒再来 */
-            }, hold);
+          var canvas = document.getElementById('auroraCanvas');
+          if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          var ctx = canvas.getContext('2d');
+          var field = document.createElement('canvas');
+          var fctx = field.getContext('2d');
+          var W = 0, H = 0, fw = 0, fh = 0;
+          function resize() {
+            W = window.innerWidth; H = window.innerHeight;
+            canvas.width = W; canvas.height = H;
+            var scale = Math.min(1, 620 / W, 360 / H);
+            fw = Math.max(220, Math.round(W * scale));
+            fh = Math.max(130, Math.round(H * scale));
+            field.width = fw; field.height = fh;
           }
-          setTimeout(cycle, 3500 + Math.random() * 4000);
+          window.addEventListener('resize', resize); resize();
+          function clamp(v) { return Math.max(0, Math.min(1, v)); }
+          function smooth(a, b, x) { var t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+          function hash(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+          function noise(x, y) {
+            var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            var a = hash(ix + iy * 157), b = hash(ix + 1 + iy * 157);
+            var c = hash(ix + (iy + 1) * 157), d = hash(ix + 1 + (iy + 1) * 157);
+            return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+          }
+          function fbm(x, y) {
+            return noise(x, y) * .55 + noise(x * 2.03 + 17, y * 1.8 + 9) * .28 + noise(x * 4.1 - 5, y * 3.7 + 21) * .17;
+          }
+          var seed = 0, cx = .5, spread = 1, baseY = .34, tilt = 0;
+          function render(t) {
+            var im = fctx.createImageData(fw, fh), data = im.data;
+            for (var py = 0; py < fh; py++) {
+              var y = py / fh;
+              for (var px = 0; px < fw; px++) {
+                var x = px / fw;
+                var u = (x - cx) / spread + .5; /* 随机横向位置与宽度 */
+                var n = fbm(u * 5.2 + seed + t * .000025, y * 3.1 - t * .000012);
+                var n2 = fbm(u * 11.5 - seed - t * .000018, y * 5.0 + t * .000016);
+                var wave = .035 * Math.sin(u * 10.5 + t * .00016) + .022 * Math.sin(u * 22 - t * .00011) + .035 * (n - .5);
+                var center = baseY + wave + tilt * (x - .5);
+                var vertical = y - center;
+                var band = smooth(-.23, -.06, vertical) * (1 - smooth(.16, .38, vertical));
+                var outer = smooth(-.31, -.10, vertical) * (1 - smooth(.20, .43, vertical));
+                var side = smooth(-.08, .18, u) * (1 - smooth(.82, 1.08, u));
+                var bend = Math.sin(y * 8.5 + t * .00012) * 1.25 + Math.sin(y * 17 - t * .00008) * .48;
+                var curtains = Math.sin(u * 78 + bend + n * 5.0 + t * .00022);
+                var rays = Math.pow(Math.max(0, curtains * .5 + .5), 8);
+                var broad = Math.pow(Math.max(0, Math.sin(u * 19 + Math.sin(y * 7 + t * .0001) * 2 + n2 * 3)), 2.2);
+                var folds = .24 + .76 * (.52 * rays + .48 * broad);
+                var intensity = (band * .68 + outer * .24) * folds * (.35 + .65 * n) * side;
+                intensity += band * side * .12 * Math.pow(Math.max(0, Math.sin(u * 133 + bend * 1.4 + t * .00025)), 13);
+                intensity = clamp(intensity * 1.25);
+                var fringe = 1 - smooth(.01, .24, vertical);
+                var pink = clamp(fringe * .52 + .16 * Math.sin(u * 8 + t * .00007));
+                var green = clamp(1 - pink * .82);
+                var alpha = clamp(intensity * .86);
+                var i = (py * fw + px) * 4;
+                data[i] = Math.round((38 + 75 * pink + 12 * n2) * alpha);
+                data[i + 1] = Math.round((190 * green + 68 * pink) * alpha);
+                data[i + 2] = Math.round((150 + 78 * pink + 30 * (1 - green)) * alpha);
+                data[i + 3] = Math.round(alpha * 255);
+              }
+            }
+            fctx.putImageData(im, 0, 0);
+          }
+          var startAt = 0, holdMs = 0, raf = 0, last = 0;
+          function frame(now) {
+            if (now - last >= 33) {
+              last = now;
+              var el = now - startAt;
+              var env = smooth(0, 1400, el) * (1 - smooth(holdMs, holdMs + 1600, el));
+              ctx.clearRect(0, 0, W, H);
+              if (env > 0.003) {
+                render(now);
+                ctx.save();
+                ctx.imageSmoothingEnabled = true;
+                ctx.globalAlpha = .34 * env; ctx.drawImage(field, -W * .015, -H * .015, W * 1.03, H * 1.03);
+                ctx.globalAlpha = .88 * env; ctx.drawImage(field, 0, 0, W, H);
+                ctx.globalAlpha = .22 * env;
+                try { ctx.filter = 'blur(13px)'; } catch (e) {}
+                ctx.drawImage(field, 0, 0, W, H);
+                ctx.restore();
+              }
+              if (el > holdMs + 1800) {
+                ctx.clearRect(0, 0, W, H);
+                setTimeout(cycle, 9000 + Math.random() * 13000);
+                return;
+              }
+            }
+            raf = requestAnimationFrame(frame);
+          }
+          function cycle() {
+            seed = Math.random() * 100;
+            cx = .32 + Math.random() * .36;
+            spread = .55 + Math.random() * .5;
+            baseY = .26 + Math.random() * .18;
+            tilt = (Math.random() - .5) * .22;
+            holdMs = 2600 + Math.random() * 1800;
+            startAt = performance.now();
+            last = 0;
+            raf = requestAnimationFrame(frame);
+          }
+          setTimeout(cycle, 3000 + Math.random() * 3500);
         })();
     </script>
   </body>
