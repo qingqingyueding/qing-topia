@@ -364,9 +364,25 @@
         #enter, #photoStatus .dot { animation: none; }
         #photoStatus, #photoHint, .bg-photo img { transition: none; }
       }
+    
+      /* 进出星空页的渐隐渐显幕布，与主站灯绳的渐隐衔接 */
+      #pageVeil {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        pointer-events: none;
+        background: radial-gradient(120% 90% at 50% 40%, #0a1a44 0%, #02061a 70%);
+        opacity: 1;
+        transition: opacity 1s ease;
+      }
+      #pageVeil.hide { opacity: 0; }
+      #pageVeil.show { opacity: 1; transition-duration: 0.65s; }
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
     </style>
   </head>
   <body>
+    <div id="pageVeil" aria-hidden="true"></div>
     <main class="scene" id="scene">
       <div class="deep" id="deep"></div>
       <div class="tilt" id="tilt">
@@ -1864,5 +1880,24 @@
   
     <!-- 返回主站 -->
     <a href="/" aria-label="返回清清乌托邦" style="position:fixed;top:18px;left:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;background:rgba(10,18,40,.35);border:1px solid rgba(255,255,255,.35);color:rgba(255,255,255,.85);font-size:13px;letter-spacing:.12em;text-decoration:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:.55;transition:opacity .3s ease,background .3s ease;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.55'">← 返回乌托邦</a>
+      <script>
+      (function () {
+        var veil = document.getElementById('pageVeil');
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { veil.classList.add('hide'); });
+        });
+        setTimeout(function () { veil.style.display = 'none'; }, 1200);
+        var back = document.querySelector('a[href="/"]');
+        if (back) {
+          back.addEventListener('click', function (e) {
+            e.preventDefault();
+            veil.style.display = 'block';
+            veil.classList.remove('hide');
+            requestAnimationFrame(function () { veil.classList.add('show'); });
+            setTimeout(function () { window.location.href = '/'; }, 700);
+          });
+        }
+      })();
+    </script>
   </body>
 </html>

@@ -60,16 +60,25 @@ function shuffle(arr) {
 // 灯绳五角星：悬在首页顶部，拉一下进入星空回忆子页
 function StarPullCord() {
   const [pulling, setPulling] = useState(false);
+  const [fading, setFading] = useState(false);
 
   const handlePull = () => {
     if (pulling) return;
     setPulling(true);
+    // 提前预加载星空页背景图，让渐隐结束时星空能立刻浮现
+    const hero = new Image();
+    hero.src = window.innerWidth > 1920 ? '/memories/hero-4k.jpg' : '/memories/hero-1920.jpg';
+    // 灯绳拉下后，整页渐隐到深蓝星空色，再跳转；星空页那边会从同样的深蓝渐显，
+    // 两边衔接起来就像画面变幻过去，而不是硬跳转。
+    window.setTimeout(() => setFading(true), 350);
     window.setTimeout(() => {
       window.location.href = '/memories/';
-    }, 420);
+    }, 1100);
   };
 
   return (
+    <>
+    {fading && <div className="page-fade-veil" aria-hidden="true" />}
     <button
       type="button"
       onClick={handlePull}
@@ -84,6 +93,7 @@ function StarPullCord() {
         进入星空
       </span>
     </button>
+    </>
   );
 }
 
