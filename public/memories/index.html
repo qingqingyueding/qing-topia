@@ -27,6 +27,32 @@
         } catch (e) {
           location.replace('/');
         }
+
+        /* 极光随机浮现：方向、大小、位置每次都不同 */
+        (function () {
+          var aurora = document.querySelector('.aurora');
+          if (!aurora || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          function cycle() {
+            var w = 70 + Math.random() * 70;          /* 宽度 70%~140% */
+            var h = 34 + Math.random() * 30;          /* 高度 34%~64% */
+            var left = -25 + Math.random() * 45;      /* 左右位置随机 */
+            var top = -14 + Math.random() * 20;       /* 上下位置随机 */
+            var rot = -14 + Math.random() * 28;       /* 倾斜方向随机 */
+            var flip = Math.random() < 0.5 ? -1 : 1;  /* 左右镜像随机 */
+            aurora.style.width = w + '%';
+            aurora.style.height = h + '%';
+            aurora.style.left = left + '%';
+            aurora.style.top = top + '%';
+            aurora.style.transform = 'rotate(' + rot + 'deg) scaleX(' + flip + ')';
+            aurora.classList.add('show');
+            var hold = 2600 + Math.random() * 1800;   /* 停留约 3~5 秒 */
+            setTimeout(function () {
+              aurora.classList.remove('show');
+              setTimeout(cycle, 9000 + Math.random() * 13000); /* 间隔 9~22 秒再来 */
+            }, hold);
+          }
+          setTimeout(cycle, 3500 + Math.random() * 4000);
+        })();
       })();
     </script>
 
@@ -388,35 +414,48 @@
         transition-duration: 0.9s;
       }
 
-      /* 极光光带：斜贯星空上部，每 24 秒浮现一次，停留约 4 秒消散 */
+      /* 极光：JS 随机方向/大小/位置浮现，光带内部持续流动 */
       .aurora {
         position: absolute;
         z-index: 3;
-        top: -6%; left: -15%;
-        width: 130%; height: 46%;
         pointer-events: none;
         opacity: 0;
         mix-blend-mode: screen;
-        background:
-          linear-gradient(102deg, transparent 8%, rgba(64,255,170,.5) 30%, rgba(90,220,255,.42) 48%, rgba(170,110,255,.34) 64%, transparent 86%),
-          linear-gradient(98deg, transparent 18%, rgba(120,255,200,.36) 42%, rgba(140,160,255,.3) 60%, transparent 82%);
-        background-size: 100% 46%, 100% 30%;
-        background-position: 0 18%, 0 58%;
-        background-repeat: no-repeat;
-        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 62%, transparent 96%);
-        mask-image: linear-gradient(to bottom, transparent, #000 26%, #000 62%, transparent 96%);
-        filter: blur(13px);
-        transform: rotate(-4deg) translateX(-2.5%);
-        animation: auroraDrift 24s ease-in-out infinite;
+        transition: opacity 1.4s ease;
         will-change: opacity, transform;
       }
-      @keyframes auroraDrift {
-        0%, 72% { opacity: 0; transform: rotate(-4deg) translateX(-2.5%); }
-        80% { opacity: .85; }
-        87% { opacity: .62; transform: rotate(-3.2deg) translateX(1.8%); }
-        94%, 100% { opacity: 0; transform: rotate(-3deg) translateX(3.2%); }
+      .aurora.show { opacity: 1; }
+      .aurora::before, .aurora::after {
+        content: '';
+        position: absolute; inset: 0;
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 64%, transparent 97%);
+        mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 64%, transparent 97%);
       }
-      @media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
+      .aurora::before {
+        background: linear-gradient(100deg, transparent 6%, rgba(64,255,170,.52) 30%, rgba(90,220,255,.44) 50%, rgba(170,110,255,.36) 66%, transparent 88%);
+        background-size: 220% 46%;
+        background-position: 0% 16%;
+        background-repeat: no-repeat;
+        filter: blur(13px);
+        animation: auroraFlowA 7s ease-in-out infinite alternate;
+      }
+      .aurora::after {
+        background: linear-gradient(96deg, transparent 16%, rgba(130,255,205,.38) 44%, rgba(150,160,255,.32) 62%, transparent 84%);
+        background-size: 200% 30%;
+        background-position: 100% 60%;
+        background-repeat: no-repeat;
+        filter: blur(16px);
+        animation: auroraFlowB 9s ease-in-out infinite alternate;
+      }
+      @keyframes auroraFlowA {
+        from { background-position: 0% 14%; transform: skewX(-4deg) translateY(0); }
+        to { background-position: 88% 22%; transform: skewX(3deg) translateY(2.5%); }
+      }
+      @keyframes auroraFlowB {
+        from { background-position: 100% 62%; transform: skewX(3deg) translateY(1.5%); }
+        to { background-position: 6% 54%; transform: skewX(-3deg) translateY(-1%); }
+      }
+      @media (prefers-reduced-motion: reduce) { .aurora { display: none; } }
       @view-transition { navigation: auto; }
       ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
     </style>
