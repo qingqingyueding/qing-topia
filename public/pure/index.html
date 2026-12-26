@@ -141,6 +141,16 @@
         position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
         font-size: 15px; letter-spacing: .4em; text-indent: .4em; color: rgba(232,220,200,.75);
       }
+      #pageVeil {
+        position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+        background: radial-gradient(120% 90% at 50% 40%, #3a2a1c 0%, #120c07 72%);
+        opacity: 1; transition: opacity 1s ease;
+      }
+      #pageVeil.to-light {
+        background: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #F0F7FF 72%);
+      }
+      @view-transition { navigation: auto; }
+      ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
       @media (prefers-reduced-motion: reduce) {
         .frame img.kenburns-a, .frame img.kenburns-b, .grain, .glow { animation: none; }
       }
@@ -155,7 +165,7 @@
     <div class="vignette"></div>
     <div class="grain"></div>
     <div class="title">纯 享 · 回 忆</div>
-    <a class="btn back" href="/">← 返回乌托邦</a>
+    <a class="btn back" id="backBtn" href="/">← 返回乌托邦</a>
     <button id="musicBtn" type="button" aria-label="音乐开关" title="音乐开关">
       <svg id="speakerOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
       <svg id="speakerOff" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
@@ -170,6 +180,11 @@
         var captionEl = document.getElementById('caption');
         var statusEl = document.getElementById('status');
         var photos = [], idx = 0, timer = null, paused = false;
+        var veil = document.getElementById('pageVeil');
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          veil.style.opacity = '0';
+          setTimeout(function () { veil.style.display = 'none'; }, 1100);
+        }); });
         var SHOW_MS = 7000;
 
         function photoUrl(r) {
@@ -241,7 +256,19 @@
         document.addEventListener('keydown', function (e) {
           if (e.key === 'ArrowRight') { show(idx + 1); schedule(); }
           if (e.key === 'ArrowLeft') { show(idx - 1); schedule(); }
-          if (e.key === 'Escape') location.href = '/';
+          if (e.key === 'Escape') goBack();
+        });
+        function goBack() {
+          veil.classList.add('to-light');
+          veil.style.display = 'block';
+          veil.style.opacity = '0';
+          void veil.offsetWidth;
+          veil.style.opacity = '1';
+          try { sessionStorage.setItem('utopia_from_memories', '1'); } catch (e) {}
+          setTimeout(function () { window.location.href = '/'; }, 1000);
+        }
+        document.getElementById('backBtn').addEventListener('click', function (e) {
+          e.preventDefault(); goBack();
         });
 
         fetch('/api/images?tag=selfie', {

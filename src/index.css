@@ -149,6 +149,17 @@
   .page-fade-veil { animation-duration: 0.01s; }
 }
 
+/* 进入纯享：整页渐隐到暖棕色，与纯享页渐显衔接 */
+.pure-fade-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 40%, #3a2a1c 0%, #120c07 72%);
+  opacity: 0;
+  animation: pageFadeIn 0.75s ease forwards;
+}
+
 /* 支持的浏览器再叠一层跨页交叉淡化 */
 @view-transition {
   navigation: auto;

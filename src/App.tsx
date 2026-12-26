@@ -58,6 +58,26 @@ function shuffle(arr) {
   return a;
 }
 
+// 纯享按钮：点击先整页渐隐到暖棕色，再进入纯享页，与星空页同款变幻过渡
+function PureButton() {
+  const [fading, setFading] = useState(false);
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (fading) return;
+    setFading(true);
+    window.setTimeout(() => { window.location.href = '/pure/'; }, 850);
+  };
+  return (
+    <>
+      {fading && <div className="pure-fade-veil" aria-hidden="true" />}
+      <a href="/pure/" onClick={handleClick} className="vip-pure-btn" aria-label="纯享回忆">
+        <Crown className="w-4 h-4" />
+        <span>纯享</span>
+      </a>
+    </>
+  );
+}
+
 // 灯绳五角星：悬在首页顶部，拉一下进入星空回忆子页
 function StarPullCord() {
   const [pulling, setPulling] = useState(false);
@@ -954,10 +974,7 @@ export default function App() {
                 className="pl-10 pr-4 py-2 bg-slate-50 border border-blue-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all w-48 md:w-64"
               />
             </div>
-            <a href="/pure/" className="vip-pure-btn" aria-label="纯享回忆">
-              <Crown className="w-4 h-4" />
-              <span>纯享</span>
-            </a>
+            <PureButton />
             <WhisperBoardButton />
             <AddUserButton />
             <button
