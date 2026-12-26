@@ -33,7 +33,6 @@ interface CloudinaryListResponse {
 }
 
 const CATEGORIES = [
-  { id: 'daily', name: '每日更新', tag: 'daily' },
   { id: 'selfie', name: '个人写真', tag: 'selfie' },
   { id: 'aurora', name: '极光之约', tag: 'aurora' },
   { id: 'celestial', name: '天空之境', tag: 'celestial' },
@@ -41,6 +40,7 @@ const CATEGORIES = [
   { id: 'dali', name: '大理之旅', tag: 'dali' },
   { id: 'cat', name: '我和猫猫', tag: 'cat' },
   { id: 'cosplay', name: 'Cosplay', tag: 'cosplay' },
+  { id: 'daily', name: '每日更新', tag: 'daily' },
 ];
 
 interface GalleryItemProps {
