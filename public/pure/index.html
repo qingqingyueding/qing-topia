@@ -225,7 +225,7 @@
           pre.onerror = function () { show(idx + 1); };
           pre.src = photoUrl(r);
         }
-        function schedule        function schedule() {
+        function schedule() {
           clearInterval(timer);
           if (!paused) timer = setInterval(function () { show(idx + 1); }, SHOW_MS);
         }
