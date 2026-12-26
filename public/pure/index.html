@@ -69,8 +69,9 @@
         position: relative;
         max-width: min(88vw, 980px);
         max-height: 100%;
-        -webkit-mask-image: radial-gradient(88% 84% at 50% 50%, #000 58%, transparent 97%);
-        mask-image: radial-gradient(88% 84% at 50% 50%, #000 58%, transparent 97%);
+        clip-path: ellipse(47% 45% at 50% 50%);
+        -webkit-mask-image: radial-gradient(74% 70% at 50% 50%, #000 62%, transparent 94%);
+        mask-image: radial-gradient(74% 70% at 50% 50%, #000 62%, transparent 94%);
       }
       .frame img {
         display: block;
@@ -81,7 +82,6 @@
         filter: sepia(.28) saturate(.88) contrast(.96) brightness(1.02);
         box-shadow: 0 30px 90px rgba(0,0,0,.65);
         opacity: 0;
-        transition: opacity 1.7s ease;
         user-select: none; -webkit-user-drag: none;
       }
       .frame img.show { opacity: 1; }
@@ -103,10 +103,19 @@
         font-size: 14px; letter-spacing: .9em; text-indent: .9em;
         color: rgba(232,220,200,.55); pointer-events: none;
       }
-      .controls {
-        position: fixed; bottom: 34px; left: 0; right: 0;
-        display: flex; justify-content: center; gap: 14px; align-items: center;
+      #musicBtn {
+        position: fixed; top: 22px; right: 22px; z-index: 10;
+        width: 46px; height: 46px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        color: rgba(240,228,205,.9); cursor: pointer;
+        background: rgba(58,42,28,.42);
+        border: 1px solid rgba(216,178,110,.38);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        transition: all .3s ease;
       }
+      #musicBtn:hover { background: rgba(92,66,38,.55); border-color: rgba(232,196,128,.75); color: #fff3dd; }
+      body { cursor: grab; }
+      body:active { cursor: grabbing; }
       .btn {
         font: inherit; font-size: 13px; letter-spacing: .18em; text-indent: .18em;
         color: rgba(240,228,205,.88);
@@ -122,7 +131,7 @@
         font-size: 13px; letter-spacing: .12em;
       }
       .music-hint {
-        position: fixed; bottom: 92px; left: 0; right: 0; text-align: center;
+        position: fixed; bottom: 44px; left: 0; right: 0; text-align: center;
         font-size: 12.5px; letter-spacing: .3em; text-indent: .3em;
         color: rgba(232,220,200,.6); pointer-events: none;
         opacity: 0; transition: opacity .8s ease;
@@ -149,12 +158,10 @@
     <div class="title">纯 享 · 回 忆</div>
     <a class="btn back" href="/">← 返回乌托邦</a>
     <div class="music-hint" id="musicHint">轻 触 任 意 处 · 音 乐 响 起</div>
-    <div class="controls">
-      <button class="btn" id="prevBtn" type="button">上一张</button>
-      <button class="btn" id="pauseBtn" type="button">暂停</button>
-      <button class="btn" id="nextBtn" type="button">下一张</button>
-      <button class="btn" id="musicBtn" type="button">音乐开</button>
-    </div>
+    <button id="musicBtn" type="button" aria-label="音乐开关" title="音乐开关">
+      <svg id="speakerOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      <svg id="speakerOff" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+    </button>
     <div class="status" id="status">正在翻开回忆…</div>
 
     <script>
@@ -163,7 +170,7 @@
         var imgEl = document.getElementById('photo');
         var captionEl = document.getElementById('caption');
         var statusEl = document.getElementById('status');
-        var photos = [], idx = 0, timer = null, paused = false, kbFlip = false;
+        var photos = [], idx = 0, timer = null, paused = false;
         var SHOW_MS = 7000;
 
         function photoUrl(r) {
@@ -192,44 +199,48 @@
           var im = new Image();
           im.src = photoUrl(photos[((i % photos.length) + photos.length) % photos.length]);
         }
+        var zoomIn = true; /* true=本张慢慢放大消失，false=从放大状态慢慢缩小 */
         function show(i) {
           if (!photos.length) return;
           idx = ((i % photos.length) + photos.length) % photos.length;
           var r = photos[idx];
-          imgEl.classList.remove('show');
-          captionEl.classList.remove('show');
-          setTimeout(function () {
-            imgEl.onload = function () {
-              kbFlip = !kbFlip;
-              imgEl.classList.remove('kenburns-a', 'kenburns-b');
-              void imgEl.offsetWidth;
-              imgEl.classList.add(kbFlip ? 'kenburns-a' : 'kenburns-b');
-              imgEl.classList.add('show');
-              captionEl.textContent = captionOf(r);
-              captionEl.classList.add('show');
-              statusEl.style.display = 'none';
-            };
-            imgEl.onerror = function () { show(idx + 1); };
-            imgEl.src = photoUrl(r);
+          var pre = new Image();
+          pre.onload = function () {
+            imgEl.src = pre.src;
+            captionEl.textContent = captionOf(r);
+            captionEl.classList.add('show');
+            statusEl.style.display = 'none';
+            if (imgEl.getAnimations) imgEl.getAnimations().forEach(function (a) { a.cancel(); });
+            var from = zoomIn ? 1.0 : 1.16;
+            var to = zoomIn ? 1.16 : 1.0;
+            imgEl.animate([
+              { transform: 'scale(' + from + ')', opacity: 0 },
+              { transform: 'scale(' + (from + (to - from) * 0.18) + ')', opacity: 1, offset: 0.18 },
+              { transform: 'scale(' + (from + (to - from) * 0.82) + ')', opacity: 1, offset: 0.82 },
+              { transform: 'scale(' + to + ')', opacity: 0 }
+            ], { duration: SHOW_MS, easing: 'ease-in-out', fill: 'forwards' });
+            zoomIn = !zoomIn;
             preload(idx + 1); preload(idx + 2);
-          }, 650);
+          };
+          pre.onerror = function () { show(idx + 1); };
+          pre.src = photoUrl(r);
         }
-        function schedule() {
+        function schedule        function schedule() {
           clearInterval(timer);
           if (!paused) timer = setInterval(function () { show(idx + 1); }, SHOW_MS);
         }
-        document.getElementById('nextBtn').addEventListener('click', function () { show(idx + 1); schedule(); });
-        document.getElementById('prevBtn').addEventListener('click', function () { show(idx - 1); schedule(); });
-        var pauseBtn = document.getElementById('pauseBtn');
-        pauseBtn.addEventListener('click', function () {
-          paused = !paused;
-          pauseBtn.textContent = paused ? '继续' : '暂停';
-          schedule();
+        var dragX = null;
+        document.addEventListener('pointerdown', function (e) { dragX = e.clientX; });
+        document.addEventListener('pointerup', function (e) {
+          if (dragX === null) return;
+          var dx = e.clientX - dragX;
+          dragX = null;
+          if (dx <= -45) { show(idx + 1); schedule(); }
+          else if (dx >= 45) { show(idx - 1); schedule(); }
         });
         document.addEventListener('keydown', function (e) {
           if (e.key === 'ArrowRight') { show(idx + 1); schedule(); }
           if (e.key === 'ArrowLeft') { show(idx - 1); schedule(); }
-          if (e.key === ' ') { e.preventDefault(); pauseBtn.click(); }
           if (e.key === 'Escape') location.href = '/';
         });
 
@@ -244,7 +255,7 @@
           var inFolder = all.filter(function (r) {
             return r.folder === 'selfie' || String(r.public_id).indexOf('selfie/') === 0;
           });
-          photos = shuffle(inFolder.length ? inFolder : all);
+          photos = shuffle(inFolder.length >= 20 ? inFolder : all);
           if (!photos.length) { statusEl.textContent = 'selfie 文件夹里还没有照片'; return; }
           show(0); schedule();
         }).catch(function () {
@@ -322,7 +333,8 @@
         musicBtn.addEventListener('click', function (e) {
           e.stopPropagation();
           musicOn = !musicOn;
-          musicBtn.textContent = musicOn ? '音乐开' : '音乐关';
+          document.getElementById('speakerOn').style.display = musicOn ? '' : 'none';
+          document.getElementById('speakerOff').style.display = musicOn ? 'none' : '';
           if (!audioCtx) { if (musicOn) startMusic(); return; }
           if (musicOn) { audioCtx.resume(); master.gain.linearRampToValueAtTime(0.11, audioCtx.currentTime + 1); }
           else { master.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6); }
