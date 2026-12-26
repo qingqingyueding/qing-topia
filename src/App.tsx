@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -954,6 +954,10 @@ export default function App() {
                 className="pl-10 pr-4 py-2 bg-slate-50 border border-blue-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all w-48 md:w-64"
               />
             </div>
+            <a href="/pure/" className="vip-pure-btn" aria-label="纯享回忆">
+              <Crown className="w-4 h-4" />
+              <span>纯享</span>
+            </a>
             <WhisperBoardButton />
             <AddUserButton />
             <button

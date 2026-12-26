@@ -169,3 +169,52 @@
   transition: opacity 0.9s ease;
 }
 .page-return-veil.hide { opacity: 0; }
+
+
+/* 纯享 VIP 按钮：黑金质感，流光扫过 */
+.vip-pure-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: #f3d98b;
+  background: linear-gradient(135deg, #2b2118 0%, #17110b 55%, #241a10 100%);
+  border: 1px solid rgba(212, 175, 55, 0.65);
+  box-shadow:
+    0 4px 18px rgba(120, 84, 20, 0.35),
+    inset 0 1px 0 rgba(255, 226, 150, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+  white-space: nowrap;
+}
+.vip-pure-btn::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 45%;
+  left: -60%;
+  background: linear-gradient(105deg, transparent, rgba(255, 230, 160, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: vip-shine 3.6s ease-in-out infinite;
+}
+@keyframes vip-shine {
+  0%, 55% { left: -60%; }
+  85%, 100% { left: 130%; }
+}
+.vip-pure-btn:hover {
+  color: #ffe9ad;
+  transform: translateY(-1px);
+  box-shadow:
+    0 8px 26px rgba(150, 104, 24, 0.5),
+    inset 0 1px 0 rgba(255, 226, 150, 0.5),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+}
+.vip-pure-btn:active { transform: translateY(0) scale(0.97); }

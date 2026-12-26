@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1a120b" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon-v3.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v3.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />
+    <title>纯享 · 独属于我的回忆</title>
+    <script>
+      /* 登录守卫：未登录或登录过期直接回首页，页面不渲染 */
+      (function () {
+        try {
+          var token = localStorage.getItem('utopia_token');
+          var ok = localStorage.getItem('utopia_auth') === 'true' && !!token;
+          if (ok) {
+            var payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+            ok = payload.exp * 1000 > Date.now();
+          }
+          if (!ok) {
+            localStorage.removeItem('utopia_auth');
+            localStorage.removeItem('utopia_token');
+            location.replace('/');
+          }
+        } catch (e) { location.replace('/'); }
+      })();
+    </script>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { height: 100%; }
+      body {
+        font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+        background:
+          radial-gradient(90% 70% at 50% 42%, #3a2a1c 0%, #241a10 45%, #120c07 100%);
+        color: #e8dcc8;
+        overflow: hidden;
+      }
+      /* 暖色光晕，像旧时光的灯 */
+      .glow {
+        position: fixed; inset: 0; pointer-events: none;
+        background: radial-gradient(55% 45% at 50% 46%, rgba(255, 190, 110, .14), transparent 70%);
+        animation: glowBreath 7s ease-in-out infinite;
+      }
+      @keyframes glowBreath { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+      /* 胶片颗粒 */
+      .grain {
+        position: fixed; inset: -60px; pointer-events: none; opacity: .5;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+        animation: grainShift 1.1s steps(4) infinite;
+      }
+      @keyframes grainShift {
+        0% { transform: translate(0,0); } 25% { transform: translate(-18px,12px); }
+        50% { transform: translate(14px,-16px); } 75% { transform: translate(-10px,-8px); }
+        100% { transform: translate(0,0); }
+      }
+      /* 四周压暗的暗角 */
+      .vignette {
+        position: fixed; inset: 0; pointer-events: none;
+        background: radial-gradient(78% 68% at 50% 48%, transparent 52%, rgba(8,5,2,.82) 100%);
+      }
+      .stage {
+        position: fixed; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 72px 20px 108px;
+      }
+      /* 记忆片段：边角被柔和遮挡，只露出中间，像想起来的画面 */
+      .frame {
+        position: relative;
+        max-width: min(88vw, 980px);
+        max-height: 100%;
+        -webkit-mask-image: radial-gradient(88% 84% at 50% 50%, #000 58%, transparent 97%);
+        mask-image: radial-gradient(88% 84% at 50% 50%, #000 58%, transparent 97%);
+      }
+      .frame img {
+        display: block;
+        max-width: 100%;
+        max-height: calc(100dvh - 210px);
+        width: auto; height: auto;
+        border-radius: 6px;
+        filter: sepia(.28) saturate(.88) contrast(.96) brightness(1.02);
+        box-shadow: 0 30px 90px rgba(0,0,0,.65);
+        opacity: 0;
+        transition: opacity 1.7s ease;
+        user-select: none; -webkit-user-drag: none;
+      }
+      .frame img.show { opacity: 1; }
+      .frame img.kenburns-a { animation: kbA 9s ease-out forwards; }
+      .frame img.kenburns-b { animation: kbB 9s ease-out forwards; }
+      @keyframes kbA { from { transform: scale(1.0) translate(0,0); } to { transform: scale(1.07) translate(-0.8%, -1%); } }
+      @keyframes kbB { from { transform: scale(1.07) translate(0.8%, 0.6%); } to { transform: scale(1.0) translate(0,0); } }
+      .caption {
+        margin-top: 26px; text-align: center;
+        font-size: 15px; letter-spacing: .42em; text-indent: .42em;
+        color: rgba(232,220,200,.82);
+        text-shadow: 0 2px 18px rgba(255,180,90,.35);
+        opacity: 0; transition: opacity 1.4s ease .3s;
+        min-height: 22px;
+      }
+      .caption.show { opacity: 1; }
+      .title {
+        position: fixed; top: 30px; left: 0; right: 0; text-align: center;
+        font-size: 14px; letter-spacing: .9em; text-indent: .9em;
+        color: rgba(232,220,200,.55); pointer-events: none;
+      }
+      .controls {
+        position: fixed; bottom: 34px; left: 0; right: 0;
+        display: flex; justify-content: center; gap: 14px; align-items: center;
+      }
+      .btn {
+        font: inherit; font-size: 13px; letter-spacing: .18em; text-indent: .18em;
+        color: rgba(240,228,205,.88);
+        background: rgba(58,42,28,.42);
+        border: 1px solid rgba(216,178,110,.38);
+        border-radius: 999px; padding: 10px 22px; cursor: pointer;
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        transition: all .3s ease; text-decoration: none; display: inline-block;
+      }
+      .btn:hover { background: rgba(92,66,38,.55); border-color: rgba(232,196,128,.75); color: #fff3dd; }
+      .back {
+        position: fixed; top: 22px; left: 22px; z-index: 10;
+        font-size: 13px; letter-spacing: .12em;
+      }
+      .music-hint {
+        position: fixed; bottom: 92px; left: 0; right: 0; text-align: center;
+        font-size: 12.5px; letter-spacing: .3em; text-indent: .3em;
+        color: rgba(232,220,200,.6); pointer-events: none;
+        opacity: 0; transition: opacity .8s ease;
+      }
+      .music-hint.show { opacity: 1; animation: hintPulse 2.6s ease-in-out infinite; }
+      @keyframes hintPulse { 0%,100% { opacity: .45; } 50% { opacity: .9; } }
+      .status {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-size: 15px; letter-spacing: .4em; text-indent: .4em; color: rgba(232,220,200,.75);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .frame img.kenburns-a, .frame img.kenburns-b, .grain, .glow { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow"></div>
+    <div class="stage">
+      <div class="frame"><img id="photo" alt="" /></div>
+      <div class="caption" id="caption"></div>
+    </div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+    <div class="title">纯 享 · 回 忆</div>
+    <a class="btn back" href="/">← 返回乌托邦</a>
+    <div class="music-hint" id="musicHint">轻 触 任 意 处 · 音 乐 响 起</div>
+    <div class="controls">
+      <button class="btn" id="prevBtn" type="button">上一张</button>
+      <button class="btn" id="pauseBtn" type="button">暂停</button>
+      <button class="btn" id="nextBtn" type="button">下一张</button>
+      <button class="btn" id="musicBtn" type="button">音乐开</button>
+    </div>
+    <div class="status" id="status">正在翻开回忆…</div>
+
+    <script>
+      (function () {
+        var CLOUDINARY_BASE = 'https://res.cloudinary.com/drfa9k3ql/image';
+        var imgEl = document.getElementById('photo');
+        var captionEl = document.getElementById('caption');
+        var statusEl = document.getElementById('status');
+        var photos = [], idx = 0, timer = null, paused = false, kbFlip = false;
+        var SHOW_MS = 7000;
+
+        function photoUrl(r) {
+          var pid = String(r.public_id).split('/').map(encodeURIComponent).join('/');
+          return CLOUDINARY_BASE + '/upload/f_auto,q_auto:best,c_limit,w_1920,h_1920/v' +
+            r.version + '/' + pid + '.' + r.format;
+        }
+        function captionOf(r) {
+          var name = String(r.public_id).split('/').pop();
+          name = name.replace(/_[A-Za-z0-9]{5,8}$/, '');
+          name = name.replace(/(_修图|_精修|_副本|_copy|_edited)+$/i, '');
+          name = name.replace(/^\d+[_\-\s]*/, '');
+          name = name.replace(/\d+$/, '');
+          name = name.replace(/^[_\-\s]+|[_\-\s]+$/g, '');
+          return name || '回忆';
+        }
+        function shuffle(a) {
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        function preload(i) {
+          if (!photos.length) return;
+          var im = new Image();
+          im.src = photoUrl(photos[((i % photos.length) + photos.length) % photos.length]);
+        }
+        function show(i) {
+          if (!photos.length) return;
+          idx = ((i % photos.length) + photos.length) % photos.length;
+          var r = photos[idx];
+          imgEl.classList.remove('show');
+          captionEl.classList.remove('show');
+          setTimeout(function () {
+            imgEl.onload = function () {
+              kbFlip = !kbFlip;
+              imgEl.classList.remove('kenburns-a', 'kenburns-b');
+              void imgEl.offsetWidth;
+              imgEl.classList.add(kbFlip ? 'kenburns-a' : 'kenburns-b');
+              imgEl.classList.add('show');
+              captionEl.textContent = captionOf(r);
+              captionEl.classList.add('show');
+              statusEl.style.display = 'none';
+            };
+            imgEl.onerror = function () { show(idx + 1); };
+            imgEl.src = photoUrl(r);
+            preload(idx + 1); preload(idx + 2);
+          }, 650);
+        }
+        function schedule() {
+          clearInterval(timer);
+          if (!paused) timer = setInterval(function () { show(idx + 1); }, SHOW_MS);
+        }
+        document.getElementById('nextBtn').addEventListener('click', function () { show(idx + 1); schedule(); });
+        document.getElementById('prevBtn').addEventListener('click', function () { show(idx - 1); schedule(); });
+        var pauseBtn = document.getElementById('pauseBtn');
+        pauseBtn.addEventListener('click', function () {
+          paused = !paused;
+          pauseBtn.textContent = paused ? '继续' : '暂停';
+          schedule();
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight') { show(idx + 1); schedule(); }
+          if (e.key === 'ArrowLeft') { show(idx - 1); schedule(); }
+          if (e.key === ' ') { e.preventDefault(); pauseBtn.click(); }
+          if (e.key === 'Escape') location.href = '/';
+        });
+
+        fetch('/api/images?tag=selfie', {
+          headers: { Authorization: 'Bearer ' + localStorage.getItem('utopia_token') }
+        }).then(function (res) {
+          if (res.status === 401) { location.replace('/'); throw new Error('unauthorized'); }
+          return res.json();
+        }).then(function (data) {
+          var all = (data && data.resources) || [];
+          /* 只显示 selfie 文件夹的图片；若接口没带文件夹信息则用全部 selfie 标签图 */
+          var inFolder = all.filter(function (r) {
+            return r.folder === 'selfie' || String(r.public_id).indexOf('selfie/') === 0;
+          });
+          photos = shuffle(inFolder.length ? inFolder : all);
+          if (!photos.length) { statusEl.textContent = 'selfie 文件夹里还没有照片'; return; }
+          show(0); schedule();
+        }).catch(function () {
+          statusEl.textContent = '回忆暂时打不开，稍后再试';
+        });
+
+        /* ---------- 回忆 BGM：WebAudio 现场合成的舒缓钢琴琶音，无版权问题 ---------- */
+        var audioCtx = null, master = null, musicOn = true, schedTimer = null, nextNoteTime = 0, step = 0;
+        /* Am - F - C - G 的怀旧和弦进行（频率 Hz） */
+        var CHORDS = [
+          [220.00, 261.63, 329.63, 440.00],
+          [174.61, 220.00, 261.63, 349.23],
+          [196.00, 261.63, 329.63, 392.00],
+          [196.00, 246.94, 293.66, 392.00]
+        ];
+        var PATTERN = [0, 1, 2, 3, 2, 1, 2, 3];
+        function pluck(freq, time, vol) {
+          var osc = audioCtx.createOscillator();
+          var osc2 = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine'; osc.frequency.value = freq;
+          osc2.type = 'triangle'; osc2.frequency.value = freq * 2;
+          var g2 = audioCtx.createGain(); g2.gain.value = 0.18;
+          gain.gain.setValueAtTime(0, time);
+          gain.gain.linearRampToValueAtTime(vol, time + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, time + 2.8);
+          osc.connect(gain); osc2.connect(g2); g2.connect(gain);
+          gain.connect(master);
+          osc.start(time); osc2.start(time);
+          osc.stop(time + 3); osc2.stop(time + 3);
+        }
+        function scheduleNotes() {
+          while (nextNoteTime < audioCtx.currentTime + 1.2) {
+            var chord = CHORDS[Math.floor(step / PATTERN.length) % CHORDS.length];
+            var note = chord[PATTERN[step % PATTERN.length]];
+            pluck(note, nextNoteTime, 0.5);
+            if (step % PATTERN.length === 0) pluck(chord[0] / 2, nextNoteTime, 0.35);
+            nextNoteTime += 0.62;
+            step++;
+          }
+        }
+        function startMusic() {
+          if (audioCtx) { audioCtx.resume(); return; }
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+          master = audioCtx.createGain();
+          master.gain.value = 0;
+          /* 简单的回声，营造空间感 */
+          var delay = audioCtx.createDelay(1); delay.delayTime.value = 0.34;
+          var fb = audioCtx.createGain(); fb.gain.value = 0.32;
+          var wet = audioCtx.createGain(); wet.gain.value = 0.35;
+          master.connect(audioCtx.destination);
+          master.connect(delay); delay.connect(fb); fb.connect(delay);
+          delay.connect(wet); wet.connect(audioCtx.destination);
+          master.gain.linearRampToValueAtTime(0.11, audioCtx.currentTime + 2.5);
+          nextNoteTime = audioCtx.currentTime + 0.1;
+          scheduleNotes();
+          schedTimer = setInterval(scheduleNotes, 400);
+        }
+        var hint = document.getElementById('musicHint');
+        function tryAutoplay() {
+          startMusic();
+          if (audioCtx && audioCtx.state === 'suspended') {
+            hint.classList.add('show');
+          } else {
+            hint.classList.remove('show');
+          }
+        }
+        tryAutoplay();
+        document.addEventListener('pointerdown', function () {
+          if (musicOn) { startMusic(); hint.classList.remove('show'); }
+        });
+        var musicBtn = document.getElementById('musicBtn');
+        musicBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          musicOn = !musicOn;
+          musicBtn.textContent = musicOn ? '音乐开' : '音乐关';
+          if (!audioCtx) { if (musicOn) startMusic(); return; }
+          if (musicOn) { audioCtx.resume(); master.gain.linearRampToValueAtTime(0.11, audioCtx.currentTime + 1); }
+          else { master.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6); }
+        });
+      })();
+    </script>
+  </body>
+</html>
