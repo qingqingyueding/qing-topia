@@ -767,6 +767,17 @@
         }
         return arr;
       }
+      function applySortOrder(list) {
+        var mode = 'random';
+        try { mode = localStorage.getItem('utopia_sort_mode') || 'random'; } catch (e) {}
+        if (mode === 'newest' || mode === 'oldest') {
+          return list.slice().sort(function (a, b) {
+            var diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+            return mode === 'newest' ? -diff : diff;
+          });
+        }
+        return shuffle(list.slice());
+      }
 
       function preloadPhoto(r) {
         if (!r) return null;
@@ -1323,7 +1334,7 @@
               syncControls();
               return;
             }
-            photos = shuffle(list.slice());
+            photos = applySortOrder(list);
             photoIdx = -1;
             photoListState = 'ready';
             preloadAhead();               // 首页空闲时先备好前几张
@@ -1395,7 +1406,7 @@
         } else {
           /* 一轮播完重新洗牌，且第一张不与上一轮最后一张相同 */
           var lastShown = photos[photoIdx];
-          shuffle(photos);
+          photos = applySortOrder(photos);
           if (photos.length > 1 && photos[0] === lastShown) {
             var j = 1 + Math.floor(Math.random() * (photos.length - 1));
             var tmp = photos[0]; photos[0] = photos[j]; photos[j] = tmp;

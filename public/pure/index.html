@@ -209,6 +209,17 @@
           }
           return a;
         }
+        function applySortOrder(list) {
+          var mode = 'random';
+          try { mode = localStorage.getItem('utopia_sort_mode') || 'random'; } catch (e) {}
+          if (mode === 'newest' || mode === 'oldest') {
+            return list.slice().sort(function (a, b) {
+              var diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+              return mode === 'newest' ? -diff : diff;
+            });
+          }
+          return shuffle(list.slice());
+        }
         function preload(i) {
           if (!photos.length) return;
           var im = new Image();
@@ -280,7 +291,7 @@
         }).then(function (data) {
           var all = (data && data.resources) || [];
           /* 接口已按 selfie 标签过滤，全部使用 */
-          photos = shuffle(all);
+          photos = applySortOrder(all);
           if (!photos.length) { statusEl.textContent = 'selfie 文件夹里还没有照片'; return; }
           show(0); schedule();
         }).catch(function () {
