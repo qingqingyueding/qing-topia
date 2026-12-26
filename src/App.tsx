@@ -33,6 +33,7 @@ interface CloudinaryListResponse {
 }
 
 const CATEGORIES = [
+  { id: 'daily', name: '每日更新', tag: 'daily' },
   { id: 'selfie', name: '个人写真', tag: 'selfie' },
   { id: 'aurora', name: '极光之约', tag: 'aurora' },
   { id: 'celestial', name: '天空之境', tag: 'celestial' },

@@ -19,7 +19,9 @@ async function uploadToCloudinary(env, file, name, tags) {
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = env;
   const timestamp = Math.round(Date.now() / 1000);
 
-  const folder = FOLDER_MAP[tags] || "";
+  // tags 可为 "分类,daily"：文件夹按分类走，同时打上 daily 标签进每日更新
+  const primaryTag = String(tags || "").split(",").find(t => t && t !== "daily") || "";
+  const folder = FOLDER_MAP[primaryTag] || "";
 
   // overwrite=false：同名图片不覆盖已有照片
   const params = { timestamp: String(timestamp), overwrite: "false" };
@@ -51,8 +53,11 @@ async function uploadToCloudinary(env, file, name, tags) {
 export async function onRequestPost(context) {
   const { request, env } = context;
 
-  // 登录用户均可上传（类型/大小/同名不覆盖在下面校验）
-  if (!(await isAuthenticated(request, env))) {
+  // 登录用户可上传；每日生成任务用专用密钥 DAILY_UPLOAD_SECRET 上传
+  const authHeader = request.headers.get("Authorization") || "";
+  const isDailyTask = !!env.DAILY_UPLOAD_SECRET &&
+    authHeader === `Bearer ${env.DAILY_UPLOAD_SECRET}`;
+  if (!isDailyTask && !(await isAuthenticated(request, env))) {
     return unauthorizedResponse();
   }
 
@@ -82,7 +87,8 @@ export async function onRequestPost(context) {
         headers: { "Content-Type": "application/json" }
       });
     }
-    if (tags && !(tags in FOLDER_MAP)) {
+    const tagList = tags ? tags.split(",").map(t => t.trim()).filter(Boolean) : [];
+    if (tagList.some(t => t !== "daily" && !(t in FOLDER_MAP))) {
       return new Response(JSON.stringify({ error: "无效的图片分类" }), {
         status: 400,
         headers: { "Content-Type": "application/json" }
