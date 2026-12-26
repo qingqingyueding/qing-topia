@@ -28,31 +28,6 @@
           location.replace('/');
         }
 
-        /* 极光随机浮现：方向、大小、位置每次都不同 */
-        (function () {
-          var aurora = document.querySelector('.aurora');
-          if (!aurora || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          function cycle() {
-            var w = 70 + Math.random() * 70;          /* 宽度 70%~140% */
-            var h = 34 + Math.random() * 30;          /* 高度 34%~64% */
-            var left = -25 + Math.random() * 45;      /* 左右位置随机 */
-            var top = -14 + Math.random() * 20;       /* 上下位置随机 */
-            var rot = -14 + Math.random() * 28;       /* 倾斜方向随机 */
-            var flip = Math.random() < 0.5 ? -1 : 1;  /* 左右镜像随机 */
-            aurora.style.width = w + '%';
-            aurora.style.height = h + '%';
-            aurora.style.left = left + '%';
-            aurora.style.top = top + '%';
-            aurora.style.transform = 'rotate(' + rot + 'deg) scaleX(' + flip + ')';
-            aurora.classList.add('show');
-            var hold = 2600 + Math.random() * 1800;   /* 停留约 3~5 秒 */
-            setTimeout(function () {
-              aurora.classList.remove('show');
-              setTimeout(cycle, 9000 + Math.random() * 13000); /* 间隔 9~22 秒再来 */
-            }, hold);
-          }
-          setTimeout(cycle, 3500 + Math.random() * 4000);
-        })();
       })();
     </script>
 
@@ -1981,6 +1956,32 @@
           });
         }
       })();
+
+        /* 极光随机浮现：方向、大小、位置每次都不同 */
+        (function () {
+          var aurora = document.querySelector('.aurora');
+          if (!aurora || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          function cycle() {
+            var w = 70 + Math.random() * 70;          /* 宽度 70%~140% */
+            var h = 34 + Math.random() * 30;          /* 高度 34%~64% */
+            var left = -25 + Math.random() * 45;      /* 左右位置随机 */
+            var top = -14 + Math.random() * 20;       /* 上下位置随机 */
+            var rot = -14 + Math.random() * 28;       /* 倾斜方向随机 */
+            var flip = Math.random() < 0.5 ? -1 : 1;  /* 左右镜像随机 */
+            aurora.style.width = w + '%';
+            aurora.style.height = h + '%';
+            aurora.style.left = left + '%';
+            aurora.style.top = top + '%';
+            aurora.style.transform = 'rotate(' + rot + 'deg) scaleX(' + flip + ')';
+            aurora.classList.add('show');
+            var hold = 2600 + Math.random() * 1800;   /* 停留约 3~5 秒 */
+            setTimeout(function () {
+              aurora.classList.remove('show');
+              setTimeout(cycle, 9000 + Math.random() * 13000); /* 间隔 9~22 秒再来 */
+            }, hold);
+          }
+          setTimeout(cycle, 3500 + Math.random() * 4000);
+        })();
     </script>
   </body>
 </html>
