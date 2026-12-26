@@ -607,6 +607,18 @@ export default function App() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 从星空页返回：亮色幕布渐隐，让暗色星空到亮色乌托邦的颜色过渡自然
+  useEffect(() => {
+    if (sessionStorage.getItem('utopia_from_memories') !== '1') return;
+    sessionStorage.removeItem('utopia_from_memories');
+    const veil = document.createElement('div');
+    veil.className = 'page-return-veil';
+    document.body.appendChild(veil);
+    requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('hide')));
+    const t = window.setTimeout(() => veil.remove(), 1100);
+    return () => { window.clearTimeout(t); veil.remove(); };
+  }, []);
+
   // Responsive column count
   useEffect(() => {
     const updateColumns = () => {

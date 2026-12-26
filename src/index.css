@@ -157,3 +157,15 @@
 ::view-transition-new(root) {
   animation-duration: 0.6s;
 }
+
+/* 从星空返回乌托邦：亮色幕布渐隐（与星空页渐亮的幕布同色衔接） */
+.page-return-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #F0F7FF 75%);
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+.page-return-veil.hide { opacity: 0; }

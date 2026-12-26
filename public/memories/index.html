@@ -52,8 +52,10 @@
         inset: 0;
         height: 100dvh;
         overflow: hidden;
-        background:
-          radial-gradient(120% 90% at 55% 30%, #0a1a3f 0%, #050d26 55%, #02061a 100%);
+        background-color: #1b3a6b;
+        background-image: url('hero-1920.jpg');
+        background-size: cover;
+        background-position: 50% 65%;
       }
 
       /* 深邃星空层：推镜穿过首页图后显露 */
@@ -77,6 +79,7 @@
         position: absolute;
         inset: -5%;
         will-change: transform;
+        backface-visibility: hidden;
       }
 
       .hero {
@@ -88,7 +91,8 @@
         /* 焦点锁定下方中央的两个人，竖屏裁切时主体不丢 */
         object-position: 50% 65%;
         transform-origin: 55% 42%;
-        will-change: transform, opacity, filter;
+        will-change: transform;
+        backface-visibility: hidden;
         user-select: none;
         -webkit-user-drag: none;
       }
@@ -99,6 +103,7 @@
         width: 112%;
         height: 112%;
         pointer-events: none;
+        backface-visibility: hidden;
       }
 
       .vignette {
@@ -377,6 +382,11 @@
       }
       #pageVeil.hide { opacity: 0; }
       #pageVeil.show { opacity: 1; transition-duration: 0.65s; }
+      /* 返回乌托邦：幕布渐亮到主站的亮色，颜色从暗慢慢转亮 */
+      #pageVeil.to-light {
+        background: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #F0F7FF 75%);
+        transition-duration: 0.9s;
+      }
       @view-transition { navigation: auto; }
       ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
     </style>
@@ -1893,8 +1903,10 @@
             e.preventDefault();
             veil.style.display = 'block';
             veil.classList.remove('hide');
+            veil.classList.add('to-light');
+            try { sessionStorage.setItem('utopia_from_memories', '1'); } catch (err) {}
             requestAnimationFrame(function () { veil.classList.add('show'); });
-            setTimeout(function () { window.location.href = '/'; }, 700);
+            setTimeout(function () { window.location.href = '/'; }, 950);
           });
         }
       })();
