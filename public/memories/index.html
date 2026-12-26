@@ -1975,9 +1975,9 @@
                 var curtains = Math.sin(u * 78 + bend + n * 5.0 + t * .00022);
                 var rays = Math.pow(Math.max(0, curtains * .5 + .5), 8);
                 var broad = Math.pow(Math.max(0, Math.sin(u * 19 + Math.sin(y * 7 + t * .0001) * 2 + n2 * 3)), 2.2);
-                var folds = .52 + .48 * (.34 * rays + .66 * broad);
+                var folds = .82 + .18 * broad;
                 var intensity = (band * .68 + outer * .24) * folds * (.35 + .65 * n) * side;
-                intensity += band * side * .12 * Math.pow(Math.max(0, Math.sin(u * 133 + bend * 1.4 + t * .00025)), 13);
+                
                 intensity = clamp(intensity * 1.25);
                 var fringe = 1 - smooth(.01, .24, vertical);
                 var pink = clamp(fringe * .52 + .16 * Math.sin(u * 8 + t * .00007));
@@ -2021,7 +2021,7 @@
           function cycle() {
             seed = Math.random() * 100;
             cx = .24 + Math.random() * .52;
-            spread = .16 + Math.random() * .13;
+            spread = .055 + Math.random() * .045;
             baseY = .26 + Math.random() * .18;
             tilt = (Math.random() - .5) * .22;
             holdMs = 2600 + Math.random() * 1800;
