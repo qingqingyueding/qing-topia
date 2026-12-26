@@ -79,7 +79,7 @@ function PureButton() {
 }
 
 // 灯绳五角星：悬在首页顶部，拉一下进入星空回忆子页
-function StarPullCord() {
+function StarPullCord({ hidden = false }: { hidden?: boolean }) {
   const [pulling, setPulling] = useState(false);
   const [fading, setFading] = useState(false);
 
@@ -97,6 +97,7 @@ function StarPullCord() {
     }, 1100);
   };
 
+  if (hidden && !fading) return null;
   return (
     <>
     {fading && <div className="page-fade-veil" aria-hidden="true" />}
@@ -964,7 +965,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F0F7FF] text-slate-800 font-sans selection:bg-blue-200 selection:text-blue-900">
-      <StarPullCord />
+      <StarPullCord hidden={!!selectedImage} />
       {/* Header */}
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-blue-100/50">
         <div className="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
