@@ -69,9 +69,8 @@
         position: relative;
         max-width: min(88vw, 980px);
         max-height: 100%;
-        clip-path: ellipse(47% 45% at 50% 50%);
-        -webkit-mask-image: radial-gradient(74% 70% at 50% 50%, #000 62%, transparent 94%);
-        mask-image: radial-gradient(74% 70% at 50% 50%, #000 62%, transparent 94%);
+        -webkit-mask-image: radial-gradient(72% 68% at 50% 50%, #000 42%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.32) 78%, transparent 92%);
+        mask-image: radial-gradient(72% 68% at 50% 50%, #000 42%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.32) 78%, transparent 92%);
       }
       .frame img {
         display: block;
@@ -251,11 +250,8 @@
           return res.json();
         }).then(function (data) {
           var all = (data && data.resources) || [];
-          /* 只显示 selfie 文件夹的图片；若接口没带文件夹信息则用全部 selfie 标签图 */
-          var inFolder = all.filter(function (r) {
-            return r.folder === 'selfie' || String(r.public_id).indexOf('selfie/') === 0;
-          });
-          photos = shuffle(inFolder.length >= 20 ? inFolder : all);
+          /* 接口已按 selfie 标签过滤，全部使用 */
+          photos = shuffle(all);
           if (!photos.length) { statusEl.textContent = 'selfie 文件夹里还没有照片'; return; }
           show(0); schedule();
         }).catch(function () {
