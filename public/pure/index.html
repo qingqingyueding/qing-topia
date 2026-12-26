@@ -83,6 +83,7 @@
         user-select: none; -webkit-user-drag: none;
       }
       .frame img.show { opacity: 1; }
+      .frame.portrait img { max-height: calc(100dvh - 72px); }
       .frame img.kenburns-a { animation: kbA 9s ease-out forwards; }
       .frame img.kenburns-b { animation: kbB 9s ease-out forwards; }
       @keyframes kbA { from { transform: scale(1.0) translate(0,0); } to { transform: scale(1.07) translate(-0.8%, -1%); } }
@@ -155,7 +156,6 @@
     <div class="grain"></div>
     <div class="title">纯 享 · 回 忆</div>
     <a class="btn back" href="/">← 返回乌托邦</a>
-    <div class="music-hint" id="musicHint">轻 触 任 意 处 · 音 乐 响 起</div>
     <button id="musicBtn" type="button" aria-label="音乐开关" title="音乐开关">
       <svg id="speakerOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
       <svg id="speakerOff" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
@@ -206,6 +206,7 @@
           var pre = new Image();
           pre.onload = function () {
             imgEl.src = pre.src;
+            frameEl.classList.toggle('portrait', pre.naturalHeight > pre.naturalWidth);
             captionEl.textContent = captionOf(r);
             captionEl.classList.add('show');
             statusEl.style.display = 'none';
@@ -312,18 +313,14 @@
           scheduleNotes();
           schedTimer = setInterval(scheduleNotes, 400);
         }
-        var hint = document.getElementById('musicHint');
+        /* 进入页面自动播放；浏览器若拦截，首次任意交互时自动续上 */
         function tryAutoplay() {
           startMusic();
-          if (audioCtx && audioCtx.state === 'suspended') {
-            hint.classList.add('show');
-          } else {
-            hint.classList.remove('show');
-          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         }
         tryAutoplay();
-        document.addEventListener('pointerdown', function () {
-          if (musicOn) { startMusic(); hint.classList.remove('show'); }
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+          document.addEventListener(ev, function () { if (musicOn) tryAutoplay(); });
         });
         var musicBtn = document.getElementById('musicBtn');
         musicBtn.addEventListener('click', function (e) {
