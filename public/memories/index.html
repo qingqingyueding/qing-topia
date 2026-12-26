@@ -391,6 +391,7 @@
       /* 极光光带：斜贯星空上部，每 24 秒浮现一次，停留约 4 秒消散 */
       .aurora {
         position: absolute;
+        z-index: 3;
         top: -6%; left: -15%;
         width: 130%; height: 46%;
         pointer-events: none;
@@ -424,10 +425,10 @@
     <div id="pageVeil" aria-hidden="true"></div>
     <main class="scene" id="scene">
       <div class="deep" id="deep"></div>
+      <div class="aurora" aria-hidden="true"></div>
       <div class="tilt" id="tilt">
         <img class="hero" id="hero" alt="两个人坐在草地上，望着银河横贯的星空" />
         <canvas class="layer" id="stars"></canvas>
-        <div class="aurora" aria-hidden="true"></div>
         <canvas class="layer" id="fireflies"></canvas>
         <div class="vignette"></div>
       </div>
