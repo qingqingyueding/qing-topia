@@ -387,6 +387,31 @@
         background: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #F0F7FF 75%);
         transition-duration: 0.9s;
       }
+
+      /* 隐约的极光：每 26 秒浮现一次，停留约 4 秒后消散 */
+      .aurora {
+        position: absolute;
+        top: -12%; left: -10%;
+        width: 120%; height: 52%;
+        pointer-events: none;
+        opacity: 0;
+        mix-blend-mode: screen;
+        background:
+          radial-gradient(60% 90% at 30% 20%, rgba(64,255,170,.34), transparent 65%),
+          radial-gradient(55% 85% at 62% 10%, rgba(80,200,255,.26), transparent 65%),
+          radial-gradient(45% 80% at 82% 22%, rgba(170,110,255,.22), transparent 65%);
+        filter: blur(26px);
+        transform: skewX(-12deg) translateX(-3%);
+        animation: auroraDrift 26s ease-in-out infinite;
+        will-change: opacity, transform;
+      }
+      @keyframes auroraDrift {
+        0%, 74% { opacity: 0; transform: skewX(-12deg) translateX(-3%); }
+        82% { opacity: .55; }
+        88% { opacity: .42; transform: skewX(-9deg) translateX(2.5%); }
+        95%, 100% { opacity: 0; transform: skewX(-8deg) translateX(4%); }
+      }
+      @media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
       @view-transition { navigation: auto; }
       ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
     </style>
@@ -398,6 +423,7 @@
       <div class="tilt" id="tilt">
         <img class="hero" id="hero" alt="两个人坐在草地上，望着银河横贯的星空" />
         <canvas class="layer" id="stars"></canvas>
+        <div class="aurora" aria-hidden="true"></div>
         <canvas class="layer" id="fireflies"></canvas>
         <div class="vignette"></div>
       </div>
