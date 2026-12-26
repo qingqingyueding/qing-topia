@@ -1965,9 +1965,9 @@
           var aurora = document.querySelector('.aurora');
           if (!aurora || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
           function cycle() {
-            var w = 70 + Math.random() * 70;          /* 宽度 70%~140% */
-            var h = 34 + Math.random() * 30;          /* 高度 34%~64% */
-            var left = -25 + Math.random() * 45;      /* 左右位置随机 */
+            var w = 36 + Math.random() * 34;          /* 宽度 36%~70%，窄光幕 */
+            var h = 42 + Math.random() * 30;          /* 高度 42%~72% */
+            var left = 2 + Math.random() * 55;        /* 左右位置随机 */
             var top = -14 + Math.random() * 20;       /* 上下位置随机 */
             var rot = -14 + Math.random() * 28;       /* 倾斜方向随机 */
             var flip = Math.random() < 0.5 ? -1 : 1;  /* 左右镜像随机 */
