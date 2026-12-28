@@ -155,7 +155,7 @@
       /* 卡片模式：照片由大缩小落定，两侧散落小图，镜头缓推，旧图向四周移开 */
       #cardStage { position: fixed; inset: 0; display: none; overflow: hidden; }
       body.card-mode #cardStage { display: block; }
-      body.card-mode .stage, body.card-mode .caption { display: none; }
+      body.card-mode .stage, body.card-mode .caption, body.card-mode .grain { display: none; }
       #cardWorld { position: absolute; inset: -6%; will-change: transform; }
       .pcard {
         position: absolute; border-radius: 18px; overflow: hidden;
@@ -226,6 +226,11 @@
         }); });
         var SHOW_MS = 7000;
 
+        function cardUrl(r, w) {
+          var pid = String(r.public_id).split('/').map(encodeURIComponent).join('/');
+          return CLOUDINARY_BASE + '/upload/f_auto,q_auto:good,c_limit,w_' + w + ',h_' + w + '/v' +
+            r.version + '/' + pid + '.' + r.format;
+        }
         function photoUrl(r) {
           var pid = String(r.public_id).split('/').map(encodeURIComponent).join('/');
           return CLOUDINARY_BASE + '/upload/f_auto,q_auto:best,c_limit,w_1920,h_1920/v' +
@@ -340,7 +345,7 @@
             d.style.left = cfg.x + '%'; d.style.top = cfg.y + '%';
             d.style.width = cfg.w + 'vw'; d.style.aspectRatio = '3 / 4';
             d.style.transform = 'rotate(' + cfg.r + 'deg)';
-            d.style.filter = 'blur(2.5px) brightness(.72) saturate(.85)';
+            d.style.filter = 'brightness(.7) saturate(.85)';
             d.style.opacity = '.85';
             d.innerHTML = '<img alt="" /><div class="shine"></div>';
             cardWorld.appendChild(d);
@@ -366,7 +371,7 @@
           scatterEls.forEach(function (el, k) {
             var pi = ((idx + (k < 4 ? -(k + 1) : k - 3)) % photos.length + photos.length) % photos.length;
             var img = el.querySelector('img');
-            var url = photoUrl(photos[pi]);
+            var url = cardUrl(photos[pi], 420);
             if (img.dataset.src !== url) { img.dataset.src = url; img.src = url; }
             if (el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); });
             el.animate([
@@ -384,17 +389,18 @@
           ], { duration: 5200, easing: 'ease-in-out', fill: 'forwards' });
           /* 主图：从大缩小落定 → 停留 → 向随机方向移开消失 */
           var cimg = centerCard.querySelector('img');
-          cimg.src = photoUrl(photos[idx]);
+          cimg.src = cardUrl(photos[idx], 900);
           if (centerCard.getAnimations) centerCard.getAnimations().forEach(function (a) { a.cancel(); });
           var exit = exitDirs[Math.floor(Math.random() * exitDirs.length)];
           centerCard.animate([
-            { transform: 'scale(1.75) rotate(0deg)', opacity: 0, filter: 'blur(6px) brightness(1.06)' },
-            { transform: 'scale(1.28) rotate(-0.6deg)', opacity: 1, filter: 'blur(1.5px)', offset: 0.16 },
-            { transform: 'scale(1) rotate(-1.2deg)', opacity: 1, filter: 'blur(0)', offset: 0.34 },
-            { transform: 'scale(1.015) rotate(-0.6deg)', opacity: 1, filter: 'blur(0)', offset: 0.8 },
-            { transform: exit + ' scale(.82)', opacity: 0, filter: 'blur(3px)' }
+            { transform: 'scale(1.75) rotate(0deg)', opacity: 0 },
+            { transform: 'scale(1.28) rotate(-0.6deg)', opacity: 1, offset: 0.16 },
+            { transform: 'scale(1) rotate(-1.2deg)', opacity: 1, offset: 0.34 },
+            { transform: 'scale(1.015) rotate(-0.6deg)', opacity: 1, offset: 0.8 },
+            { transform: exit + ' scale(.82)', opacity: 0 }
           ], { duration: 5200, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'forwards' });
-          preload(idx + 5); preload(idx - 5);
+          var preNext = new Image();
+          preNext.src = cardUrl(photos[(idx + 1) % photos.length], 900);
         }
         var modeBtn = document.getElementById('modeBtn');
         modeBtn.addEventListener('click', function () {
