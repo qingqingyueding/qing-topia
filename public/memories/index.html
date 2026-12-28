@@ -1328,6 +1328,16 @@
           })
           
           .then(function (list) {
+            return fetch('/api/dislikes', { headers: { Authorization: 'Bearer ' + localStorage.getItem('utopia_token') } })
+              .then(function (r) { return r.ok ? r.json() : { resources: [] }; })
+              .then(function (d) {
+                var banned = {};
+                (d.resources || []).forEach(function (r) { banned[r.public_id] = 1; });
+                return list.filter(function (r) { return !banned[r.public_id]; });
+              })
+              .catch(function () { return list; });
+          })
+          .then(function (list) {
             if (!list.length) {
               photoListState = 'empty';
               updateStatus();

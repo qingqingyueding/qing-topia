@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide, Shuffle, Heart, FolderHeart } from 'lucide-react';
+import { Maximize2, X, Loader2, Camera, Github, ExternalLink, Search, ArrowUp, Lock, User, ChevronRight, Upload, Star, Mail, Copy, Check, MessageCircleHeart, MessagesSquare, Trash2, MapPin, Send, UserPlus, Crown, ArrowDownWideNarrow, ArrowUpNarrowWide, Shuffle, Heart, FolderHeart, ThumbsDown, ListX } from 'lucide-react';
 
 // API base URL for Cloudflare Functions
 const API_BASE = '';
@@ -51,6 +51,7 @@ interface GalleryItemProps {
   onToggleFavorite?: (resource: CloudinaryResource) => void;
   isAdmin?: boolean;
   onDelete?: (resource: CloudinaryResource) => void;
+  onDislike?: (resource: CloudinaryResource) => void;
 }
 
 function shuffle(arr) {
@@ -449,6 +450,10 @@ function WhisperBoardButton() {
 // 管理员添加用户：仅管理员登录后在顶栏显示
 function AddUserButton() {
   const [isAdmin, setIsAdmin] = useState(false);
+  const [dislikedIds, setDislikedIds] = useState<Set<string>>(new Set());
+  const [dislikeTarget, setDislikeTarget] = useState<CloudinaryResource | null>(null);
+  const [showDislikeList, setShowDislikeList] = useState(false);
+  const [allDislikes, setAllDislikes] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -457,6 +462,10 @@ function AddUserButton() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    fetch('/api/dislikes', { headers: authHeaders() })
+      .then(r => r.ok ? r.json() : { resources: [] })
+      .then(d => setDislikedIds(new Set((d.resources || []).map((r: any) => r.public_id))))
+      .catch(() => {});
     fetch('/api/me', { headers: authHeaders() })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setIsAdmin(!!data?.isAdmin))
@@ -557,7 +566,8 @@ function AddUserButton() {
   isFavorite,
   onToggleFavorite,
   isAdmin,
-  onDelete
+  onDelete,
+  onDislike
 }: GalleryItemProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -611,6 +621,17 @@ function AddUserButton() {
             className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all ${isFavorite ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/40' : 'bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white'}`}
           >
             <Heart className="w-4.5 h-4.5" fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+        )}
+        {onDislike && (
+          <button
+            type="button"
+            aria-label="不喜欢"
+            title="不喜欢"
+            onClick={(e) => { e.stopPropagation(); onDislike(resource); }}
+            className="w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-slate-700 hover:text-white transition-all"
+          >
+            <ThumbsDown className="w-4 h-4" />
           </button>
         )}
         {isAdmin && onDelete && (
@@ -846,8 +867,42 @@ export default function App() {
     return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/${transform}v${resource.version}/${resource.public_id}.${resource.format}`;
   };
 
+  const confirmDislike = useCallback(async () => {
+    if (!dislikeTarget) return;
+    const resource = dislikeTarget;
+    setDislikeTarget(null);
+    setDislikedIds(prev => new Set(prev).add(resource.public_id));
+    setFavorites(prev => prev.filter(f => f.public_id !== resource.public_id));
+    setSelectedImage(prev => prev?.public_id === resource.public_id ? null : prev);
+    try {
+      await fetch('/api/dislikes', {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(resource),
+      });
+    } catch {}
+  }, [dislikeTarget]);
+
+  const openDislikeList = useCallback(async () => {
+    setShowDislikeList(true);
+    try {
+      const r = await fetch('/api/dislikes?all=1', { headers: authHeaders() });
+      const d = r.ok ? await r.json() : { items: [] };
+      setAllDislikes(Array.isArray(d.items) ? d.items : []);
+    } catch { setAllDislikes([]); }
+  }, []);
+
+  const removeDislikeRecord = useCallback(async (item: any) => {
+    setAllDislikes(prev => prev.filter(i => !(i.username === item.username && i.public_id === item.public_id)));
+    try {
+      await fetch(`/api/dislikes?public_id=${encodeURIComponent(item.public_id)}&username=${encodeURIComponent(item.username)}`, {
+        method: 'DELETE', headers: authHeaders(),
+      });
+    } catch {}
+  }, []);
+
   const filteredResources = useMemo(() => {
-    const source = showFavorites ? favorites : resources;
+    const source = (showFavorites ? favorites : resources).filter(r => !dislikedIds.has(r.public_id));
     const base = !searchQuery.trim()
       ? source
       : source.filter(res => res.public_id.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -865,7 +920,7 @@ export default function App() {
       const diff = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       return sortMode === 'newest' ? -diff : diff;
     });
-  }, [resources, favorites, showFavorites, searchQuery, sortMode, randomSeed]);
+  }, [resources, favorites, showFavorites, searchQuery, sortMode, randomSeed, dislikedIds]);
 
   // Infinite Scroll Logic
   useEffect(() => {
@@ -1077,6 +1132,16 @@ export default function App() {
               />
             </div>
             <PureButton />
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={openDislikeList}
+                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium bg-white text-slate-600 border border-slate-200 shadow-sm hover:bg-slate-50 transition-all"
+                aria-label="不喜欢列表"
+              >
+                <ListX className="w-4 h-4" />不喜欢列表
+              </button>
+            )}
             <WhisperBoardButton />
             <AddUserButton />
             <button
@@ -1232,6 +1297,7 @@ export default function App() {
                     onToggleFavorite={toggleFavorite}
                     isAdmin={isAdmin}
                     onDelete={deleteImage}
+                    onDislike={setDislikeTarget}
                   />
                 ))}
               </div>
@@ -1384,6 +1450,15 @@ export default function App() {
               >
                 <Heart className="w-5 h-5" fill={favoriteIds.has(selectedImage.public_id) ? 'currentColor' : 'none'} />
               </button>
+              <button
+                type="button"
+                aria-label="不喜欢"
+                title="不喜欢"
+                onClick={(e) => { e.stopPropagation(); setDislikeTarget(selectedImage); }}
+                className="w-12 h-12 bg-white/10 hover:bg-slate-700 text-white rounded-full flex items-center justify-center backdrop-blur-md transition-colors"
+              >
+                <ThumbsDown className="w-5 h-5" />
+              </button>
               {isAdmin && (
                 <button
                   type="button"
@@ -1423,6 +1498,64 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* 不喜欢确认弹窗 */}
+      {dislikeTarget && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onClick={() => setDislikeTarget(null)}>
+          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center" onClick={e => e.stopPropagation()}>
+            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
+              <ThumbsDown className="w-6 h-6 text-slate-500" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-2">不喜欢这张图片？</h3>
+            <p className="text-sm text-slate-500 mb-6 leading-relaxed">
+              确认后，这张图片将不再对你显示<br />（其他用户不受影响）
+            </p>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setDislikeTarget(null)}
+                className="flex-1 py-2.5 rounded-full bg-slate-100 text-slate-600 font-medium hover:bg-slate-200 transition-colors">取消</button>
+              <button type="button" onClick={confirmDislike}
+                className="flex-1 py-2.5 rounded-full bg-slate-800 text-white font-medium hover:bg-slate-900 transition-colors">确认不喜欢</button>
+            </div>
+          </div>
+        </div>, document.body)}
+
+      {/* 管理员：所有用户不喜欢列表 */}
+      {showDislikeList && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" onClick={() => setShowDislikeList(false)}>
+          <div className="bg-white rounded-3xl p-6 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-slate-900">不喜欢列表（全部用户）</h3>
+              <button type="button" onClick={() => setShowDislikeList(false)}
+                className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200" aria-label="关闭">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {allDislikes.length === 0 ? (
+              <p className="text-slate-400 text-sm text-center py-10">还没有用户标记不喜欢的图片</p>
+            ) : (
+              <div className="overflow-y-auto flex flex-col gap-3 pr-1">
+                {allDislikes.map((item, i) => (
+                  <div key={i} className="flex items-center gap-4 bg-slate-50 rounded-2xl p-3">
+                    <img
+                      src={`https://res.cloudinary.com/drfa9k3ql/image/upload/c_limit,w_160/v${item.version}/${item.public_id}.${item.format}`}
+                      alt=""
+                      className="w-16 h-16 object-cover rounded-xl flex-shrink-0"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-slate-800 truncate">{item.public_id.split('/').pop()}</p>
+                      <p className="text-xs text-slate-400 mt-1">用户 {item.username} · {String(item.created_at || '').replace('T', ' ').slice(0, 16)}</p>
+                    </div>
+                    <button type="button" onClick={() => removeDislikeRecord(item)}
+                      className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 flex-shrink-0">移除记录</button>
+                    <button type="button" onClick={() => deleteImage(item)}
+                      className="px-3 py-1.5 rounded-full text-xs font-medium bg-red-50 border border-red-100 text-red-500 hover:bg-red-500 hover:text-white flex-shrink-0">删除图片</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>, document.body)}
     </div>
   );
 }

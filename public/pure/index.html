@@ -291,9 +291,18 @@
         }).then(function (data) {
           var all = (data && data.resources) || [];
           /* 接口已按 selfie 标签过滤，全部使用 */
-          photos = applySortOrder(all);
-          if (!photos.length) { statusEl.textContent = 'selfie 文件夹里还没有照片'; return; }
-          show(0); schedule();
+          return fetch('/api/dislikes', { headers: { Authorization: 'Bearer ' + localStorage.getItem('utopia_token') } })
+            .then(function (r) { return r.ok ? r.json() : { resources: [] }; })
+            .then(function (d) {
+              var banned = {};
+              (d.resources || []).forEach(function (r) { banned[r.public_id] = 1; });
+              photos = applySortOrder(all.filter(function (r) { return !banned[r.public_id]; }));
+            })
+            .catch(function () { photos = applySortOrder(all); })
+            .then(function () {
+              if (!photos.length) { statusEl.textContent = 'selfie 文件夹里还没有照片'; return; }
+              show(0); schedule();
+            });
         }).catch(function () {
           statusEl.textContent = '回忆暂时打不开，稍后再试';
         });
