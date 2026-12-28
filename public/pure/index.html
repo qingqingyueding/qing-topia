@@ -151,6 +151,47 @@
       }
       @view-transition { navigation: auto; }
       ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
+
+      /* 卡片模式：3D 照片卡堆叠轮播（仿视频效果） */
+      #cardStage { position: fixed; inset: 0; display: none; perspective: 1400px; overflow: hidden; }
+      body.card-mode #cardStage { display: block; }
+      body.card-mode .stage, body.card-mode .caption { display: none; }
+      .pcard {
+        position: absolute; left: 50%; top: 50%;
+        width: min(58vw, 560px); height: min(78dvh, 760px);
+        margin-left: calc(min(58vw, 560px) / -2); margin-top: calc(min(78dvh, 760px) / -2);
+        border-radius: 22px; overflow: hidden;
+        box-shadow: 0 40px 100px rgba(0,0,0,.7);
+        transition: transform 1.15s cubic-bezier(.22,.8,.24,1), filter 1.15s ease, opacity 1.15s ease;
+        will-change: transform, filter;
+        background: #2a1d12;
+      }
+      .pcard img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+      .pcard .shine { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 45%); pointer-events: none; }
+      #cardTitle {
+        position: fixed; left: 0; right: 0; top: 44%; z-index: 5; text-align: center; pointer-events: none;
+        font-family: Georgia, "Times New Roman", serif; font-style: italic;
+        color: rgba(255,252,246,.95); text-shadow: 0 4px 30px rgba(0,0,0,.45);
+        opacity: 0; transition: opacity 1.2s ease;
+      }
+      body.card-mode #cardTitle { opacity: 1; }
+      #cardTitle .l1 { font-size: clamp(30px, 5.5vw, 64px); letter-spacing: .14em; }
+      #cardTitle .l2 { font-size: clamp(26px, 5vw, 58px); letter-spacing: .1em; margin-top: -0.15em; }
+      #modeBtn {
+        position: fixed; top: 22px; right: 80px; z-index: 10;
+        height: 46px; padding: 0 18px; border-radius: 999px;
+        display: flex; align-items: center; gap: 7px;
+        font: inherit; font-size: 13px; letter-spacing: .14em;
+        color: rgba(240,228,205,.9); cursor: pointer;
+        background: rgba(58,42,28,.42); border: 1px solid rgba(216,178,110,.38);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        transition: all .3s ease;
+      }
+      #modeBtn:hover { background: rgba(92,66,38,.55); border-color: rgba(232,196,128,.75); color: #fff3dd; }
+      @media (max-width: 640px) {
+        .pcard { width: 74vw; margin-left: -37vw; height: 72dvh; margin-top: -36dvh; }
+        #modeBtn { right: 76px; padding: 0 13px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         .frame img.kenburns-a, .frame img.kenburns-b, .grain, .glow { animation: none; }
       }
@@ -163,10 +204,13 @@
       <div class="frame"><img id="photo" alt="" /></div>
       <div class="caption" id="caption"></div>
     </div>
+    <div id="cardStage"></div>
+    <div id="cardTitle"><div class="l1">QING</div><div class="l2">PHOTOSHOW</div></div>
     <div class="vignette"></div>
     <div class="grain"></div>
     <div class="title">纯 享 · 回 忆</div>
     <a class="btn back" id="backBtn" href="/">← 返回乌托邦</a>
+    <button id="modeBtn" type="button" aria-label="切换展现方式" title="切换展现方式">卡片模式</button>
     <button id="musicBtn" type="button" aria-label="音乐开关" title="音乐开关">
       <svg id="speakerOn" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
       <svg id="speakerOff" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
@@ -254,7 +298,7 @@
         }
         function schedule() {
           clearInterval(timer);
-          if (!paused) timer = setInterval(function () { show(idx + 1); }, SHOW_MS);
+          if (!paused) timer = setInterval(function () { if (cardMode) showCard(idx + 1); else show(idx + 1); }, cardMode ? 4500 : SHOW_MS);
         }
         var dragX = null;
         document.addEventListener('pointerdown', function (e) { dragX = e.clientX; });
@@ -262,12 +306,12 @@
           if (dragX === null) return;
           var dx = e.clientX - dragX;
           dragX = null;
-          if (dx <= -45) { show(idx + 1); schedule(); }
-          else if (dx >= 45) { show(idx - 1); schedule(); }
+          if (dx <= -45) { if (cardMode) showCard(idx + 1); else show(idx + 1); schedule(); }
+          else if (dx >= 45) { if (cardMode) showCard(idx - 1); else show(idx - 1); schedule(); }
         });
         document.addEventListener('keydown', function (e) {
-          if (e.key === 'ArrowRight') { show(idx + 1); schedule(); }
-          if (e.key === 'ArrowLeft') { show(idx - 1); schedule(); }
+          if (e.key === 'ArrowRight') { if (cardMode) showCard(idx + 1); else show(idx + 1); schedule(); }
+          if (e.key === 'ArrowLeft') { if (cardMode) showCard(idx - 1); else show(idx - 1); schedule(); }
           if (e.key === 'Escape') goBack();
         });
         function goBack() {
@@ -281,6 +325,62 @@
         }
         document.getElementById('backBtn').addEventListener('click', function (e) {
           e.preventDefault(); goBack();
+        });
+
+
+        /* ---------- 卡片模式 ---------- */
+        var cardMode = false;
+        var cardStage = document.getElementById('cardStage');
+        var cardEls = [];
+        function buildCards() {
+          cardStage.innerHTML = '';
+          cardEls = [];
+          for (var k = 0; k < 7; k++) {
+            var d = document.createElement('div');
+            d.className = 'pcard';
+            d.innerHTML = '<img alt="" /><div class="shine"></div>';
+            cardStage.appendChild(d);
+            cardEls.push(d);
+          }
+        }
+        function renderCards() {
+          if (!photos.length || !cardEls.length) return;
+          for (var k = 0; k < 7; k++) {
+            var off = k - 3;
+            var pi = ((idx + off) % photos.length + photos.length) % photos.length;
+            var el = cardEls[k];
+            var img = el.querySelector('img');
+            var url = photoUrl(photos[pi]);
+            if (img.dataset.src !== url) { img.dataset.src = url; img.src = url; }
+            var a = Math.abs(off);
+            el.style.transform =
+              'translateX(' + (off * 47) + '%) translateZ(' + (-a * 190) + 'px)' +
+              ' rotateY(' + (-off * 17) + 'deg) rotate(' + (off * 1.6) + 'deg)' +
+              ' scale(' + (1 - a * 0.07) + ')';
+            el.style.filter = 'blur(' + (a * 2.6) + 'px) brightness(' + (1 - a * 0.16) + ') saturate(' + (1 - a * 0.08) + ')';
+            el.style.opacity = a >= 3 ? '0' : '1';
+            el.style.zIndex = String(10 - a);
+          }
+          preload(idx + 4); preload(idx - 4);
+        }
+        function showCard(i) {
+          if (!photos.length) return;
+          idx = ((i % photos.length) + photos.length) % photos.length;
+          statusEl.style.display = 'none';
+          renderCards();
+        }
+        var modeBtn = document.getElementById('modeBtn');
+        modeBtn.addEventListener('click', function () {
+          cardMode = !cardMode;
+          document.body.classList.toggle('card-mode', cardMode);
+          modeBtn.textContent = cardMode ? '羽化模式' : '卡片模式';
+          if (cardMode) {
+            if (!cardEls.length) buildCards();
+            showCard(idx);
+          } else {
+            show(idx);
+          }
+          schedule();
         });
 
         fetch('/api/images?tag=selfie', {
