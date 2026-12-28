@@ -152,31 +152,27 @@
       @view-transition { navigation: auto; }
       ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.6s; }
 
-      /* 卡片模式：3D 照片卡堆叠轮播（仿视频效果） */
-      #cardStage { position: fixed; inset: 0; display: none; perspective: 1400px; overflow: hidden; }
+      /* 卡片模式：照片由大缩小落定，两侧散落小图，镜头缓推，旧图向四周移开 */
+      #cardStage { position: fixed; inset: 0; display: none; overflow: hidden; }
       body.card-mode #cardStage { display: block; }
       body.card-mode .stage, body.card-mode .caption { display: none; }
+      #cardWorld { position: absolute; inset: -6%; will-change: transform; }
       .pcard {
-        position: absolute; left: 50%; top: 50%;
-        width: min(58vw, 560px); height: min(78dvh, 760px);
-        margin-left: calc(min(58vw, 560px) / -2); margin-top: calc(min(78dvh, 760px) / -2);
-        border-radius: 22px; overflow: hidden;
-        box-shadow: 0 40px 100px rgba(0,0,0,.7);
-        transition: transform 1.15s cubic-bezier(.22,.8,.24,1), filter 1.15s ease, opacity 1.15s ease;
-        will-change: transform, filter;
-        background: #2a1d12;
+        position: absolute; border-radius: 18px; overflow: hidden;
+        box-shadow: 0 34px 90px rgba(0,0,0,.68);
+        background: #2a1d12; will-change: transform, opacity, filter;
       }
       .pcard img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
-      .pcard .shine { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.14), transparent 45%); pointer-events: none; }
-      #cardTitle {
-        position: fixed; left: 0; right: 0; top: 44%; z-index: 5; text-align: center; pointer-events: none;
-        font-family: Georgia, "Times New Roman", serif; font-style: italic;
-        color: rgba(255,252,246,.95); text-shadow: 0 4px 30px rgba(0,0,0,.45);
-        opacity: 0; transition: opacity 1.2s ease;
+      .pcard .shine { position: absolute; inset: 0; background: linear-gradient(115deg, rgba(255,255,255,.13), transparent 45%); pointer-events: none; }
+      #centerCard {
+        left: 50%; top: 50%; z-index: 10;
+        width: min(56vw, 540px); height: min(76dvh, 740px);
+        margin-left: calc(min(56vw, 540px) / -2); margin-top: calc(min(76dvh, 740px) / -2);
       }
-      body.card-mode #cardTitle { opacity: 1; }
-      #cardTitle .l1 { font-size: clamp(30px, 5.5vw, 64px); letter-spacing: .14em; }
-      #cardTitle .l2 { font-size: clamp(26px, 5vw, 58px); letter-spacing: .1em; margin-top: -0.15em; }
+      .scatter { z-index: 2; }
+      @media (max-width: 640px) {
+        #centerCard { width: 72vw; margin-left: -36vw; height: 68dvh; margin-top: -34dvh; }
+      }
       #modeBtn {
         position: fixed; top: 22px; right: 80px; z-index: 10;
         height: 46px; padding: 0 18px; border-radius: 999px;
@@ -189,7 +185,6 @@
       }
       #modeBtn:hover { background: rgba(92,66,38,.55); border-color: rgba(232,196,128,.75); color: #fff3dd; }
       @media (max-width: 640px) {
-        .pcard { width: 74vw; margin-left: -37vw; height: 72dvh; margin-top: -36dvh; }
         #modeBtn { right: 76px; padding: 0 13px; }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -204,8 +199,7 @@
       <div class="frame"><img id="photo" alt="" /></div>
       <div class="caption" id="caption"></div>
     </div>
-    <div id="cardStage"></div>
-    <div id="cardTitle"><div class="l1">QING</div><div class="l2">PHOTOSHOW</div></div>
+    <div id="cardStage"><div id="cardWorld"></div></div>
     <div class="vignette"></div>
     <div class="grain"></div>
     <div class="title">纯 享 · 回 忆</div>
@@ -298,7 +292,7 @@
         }
         function schedule() {
           clearInterval(timer);
-          if (!paused) timer = setInterval(function () { if (cardMode) showCard(idx + 1); else show(idx + 1); }, cardMode ? 4500 : SHOW_MS);
+          if (!paused) timer = setInterval(function () { if (cardMode) showCard(idx + 1); else show(idx + 1); }, cardMode ? 5200 : SHOW_MS);
         }
         var dragX = null;
         document.addEventListener('pointerdown', function (e) { dragX = e.clientX; });
@@ -328,58 +322,86 @@
         });
 
 
-        /* ---------- 卡片模式 ---------- */
+        /* ---------- 卡片模式（还原视频：大图缩小落定→镜头缓推→旧图移开） ---------- */
         var cardMode = false;
-        var cardStage = document.getElementById('cardStage');
-        var cardEls = [];
+        var cardWorld = document.getElementById('cardWorld');
+        var centerCard = null, scatterEls = [];
+        var SCATTER = [
+          { x: 4,  y: 8,  w: 17, r: -7 }, { x: 82, y: 6,  w: 15, r: 6 },
+          { x: 2,  y: 58, w: 19, r: 5 },  { x: 84, y: 55, w: 18, r: -6 },
+          { x: 14, y: 78, w: 14, r: -4 }, { x: 72, y: 80, w: 13, r: 8 },
+          { x: 24, y: 2,  w: 12, r: 4 },  { x: 64, y: 84, w: 15, r: -8 }
+        ];
         function buildCards() {
-          cardStage.innerHTML = '';
-          cardEls = [];
-          for (var k = 0; k < 7; k++) {
+          cardWorld.innerHTML = '';
+          scatterEls = SCATTER.map(function (cfg) {
             var d = document.createElement('div');
-            d.className = 'pcard';
+            d.className = 'pcard scatter';
+            d.style.left = cfg.x + '%'; d.style.top = cfg.y + '%';
+            d.style.width = cfg.w + 'vw'; d.style.aspectRatio = '3 / 4';
+            d.style.transform = 'rotate(' + cfg.r + 'deg)';
+            d.style.filter = 'blur(2.5px) brightness(.72) saturate(.85)';
+            d.style.opacity = '.85';
             d.innerHTML = '<img alt="" /><div class="shine"></div>';
-            cardStage.appendChild(d);
-            cardEls.push(d);
-          }
+            cardWorld.appendChild(d);
+            return d;
+          });
+          centerCard = document.createElement('div');
+          centerCard.className = 'pcard';
+          centerCard.id = 'centerCard';
+          centerCard.innerHTML = '<img alt="" /><div class="shine"></div>';
+          cardWorld.appendChild(centerCard);
         }
-        function renderCards() {
-          if (!photos.length || !cardEls.length) return;
-          for (var k = 0; k < 7; k++) {
-            var off = k - 3;
-            var pi = ((idx + off) % photos.length + photos.length) % photos.length;
-            var el = cardEls[k];
+        var exitDirs = [
+          'translate(-135%, -12%) rotate(-14deg)', 'translate(135%, -10%) rotate(14deg)',
+          'translate(-18%, -125%) rotate(-9deg)', 'translate(16%, 125%) rotate(10deg)',
+          'translate(-125%, 38%) rotate(-18deg)', 'translate(125%, 36%) rotate(18deg)'
+        ];
+        function showCard(i) {
+          if (!photos.length) return;
+          if (!centerCard) buildCards();
+          idx = ((i % photos.length) + photos.length) % photos.length;
+          statusEl.style.display = 'none';
+          /* 两侧散落的小图：取当前图前后的照片 */
+          scatterEls.forEach(function (el, k) {
+            var pi = ((idx + (k < 4 ? -(k + 1) : k - 3)) % photos.length + photos.length) % photos.length;
             var img = el.querySelector('img');
             var url = photoUrl(photos[pi]);
             if (img.dataset.src !== url) { img.dataset.src = url; img.src = url; }
-            var a = Math.abs(off);
-            el.style.transform =
-              'translateX(' + (off * 47) + '%) translateZ(' + (-a * 190) + 'px)' +
-              ' rotateY(' + (-off * 17) + 'deg) rotate(' + (off * 1.6) + 'deg)' +
-              ' scale(' + (1 - a * 0.07) + ')';
-            el.style.filter = 'blur(' + (a * 2.6) + 'px) brightness(' + (1 - a * 0.16) + ') saturate(' + (1 - a * 0.08) + ')';
-            el.style.opacity = a >= 3 ? '0' : '1';
-            el.style.zIndex = String(10 - a);
-          }
-          preload(idx + 4); preload(idx - 4);
-        }
-        function showCard(i) {
-          if (!photos.length) return;
-          idx = ((i % photos.length) + photos.length) % photos.length;
-          statusEl.style.display = 'none';
-          renderCards();
+            if (el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); });
+            el.animate([
+              { opacity: 0.25 },
+              { opacity: 0.85, offset: 0.3 },
+              { opacity: 0.85, offset: 0.85 },
+              { opacity: 0.35 }
+            ], { duration: 5200, easing: 'ease-in-out', fill: 'forwards' });
+          });
+          /* 镜头慢慢向前推 */
+          if (cardWorld.getAnimations) cardWorld.getAnimations().forEach(function (a) { a.cancel(); });
+          cardWorld.animate([
+            { transform: 'scale(1) translate(0, 0)' },
+            { transform: 'scale(1.09) translate(' + (idx % 2 ? -0.8 : 0.8) + '%, -0.6%)' }
+          ], { duration: 5200, easing: 'ease-in-out', fill: 'forwards' });
+          /* 主图：从大缩小落定 → 停留 → 向随机方向移开消失 */
+          var cimg = centerCard.querySelector('img');
+          cimg.src = photoUrl(photos[idx]);
+          if (centerCard.getAnimations) centerCard.getAnimations().forEach(function (a) { a.cancel(); });
+          var exit = exitDirs[Math.floor(Math.random() * exitDirs.length)];
+          centerCard.animate([
+            { transform: 'scale(1.75) rotate(0deg)', opacity: 0, filter: 'blur(6px) brightness(1.06)' },
+            { transform: 'scale(1.28) rotate(-0.6deg)', opacity: 1, filter: 'blur(1.5px)', offset: 0.16 },
+            { transform: 'scale(1) rotate(-1.2deg)', opacity: 1, filter: 'blur(0)', offset: 0.34 },
+            { transform: 'scale(1.015) rotate(-0.6deg)', opacity: 1, filter: 'blur(0)', offset: 0.8 },
+            { transform: exit + ' scale(.82)', opacity: 0, filter: 'blur(3px)' }
+          ], { duration: 5200, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'forwards' });
+          preload(idx + 5); preload(idx - 5);
         }
         var modeBtn = document.getElementById('modeBtn');
         modeBtn.addEventListener('click', function () {
           cardMode = !cardMode;
           document.body.classList.toggle('card-mode', cardMode);
           modeBtn.textContent = cardMode ? '羽化模式' : '卡片模式';
-          if (cardMode) {
-            if (!cardEls.length) buildCards();
-            showCard(idx);
-          } else {
-            show(idx);
-          }
+          if (cardMode) showCard(idx); else show(idx);
           schedule();
         });
 
