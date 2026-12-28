@@ -676,11 +676,237 @@ export default function App() {
   const [showFavorites, setShowFavorites] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [uploadPreview, setUploadPreview] = useState<string | null>(null);
+  const [uploadItems, setUploadItems] = useState<{ file: File; preview: string; name: string; status: 'pending' | 'done' | 'error' }[]>([]);
   const [uploadTag, setUploadTag] = useState('');
-  const [uploadFileName, setUploadFileName] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Responsive column count
+  useEffect(() => {
+    const updateColumns = () => {
+      if (window.innerWidth < 640) setColumnCount(1);
+      else if (window.innerWidth < 768) setColumnCount(2);
+      else if (window.innerWidth < 1024) setColumnCount(3);
+      else setColumnCount(4);
+    };
+    updateColumns();
+    window.addEventListener('resize', updateColumns);
+    return () => window.removeEventListener('resize', updateColumns);
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+    setIsAuthenticating(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.trim(), password }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        localStorage.setItem('utopia_auth', 'true');
+        localStorage.setItem('utopia_token', data.token);
+        setIsLoggedIn(true);
+      } else {
+        setLoginError(data.error || '用户名或密码错误');
+      }
+    } catch {
+      setLoginError('网络错误，请稍后重试');
+    } finally {
+      setIsAuthenticating(false);
+    }
+  };
+
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    localStorage.removeItem('utopia_auth');
+    localStorage.removeItem('utopia_token');
+    setShowLogin(false);
+    setResources([]);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setUploadTag(prev => prev || activeCategory.tag);
+    setUploadItems(prev => [
+      ...prev,
+      ...files.map(file => ({
+        file,
+        preview: URL.createObjectURL(file),
+        name: file.name.replace(/\.[^.]+$/, ''),
+        status: 'pending' as const,
+      })),
+    ]);
+    e.target.value = '';
+  };
+
+  const closeUpload = () => {
+    uploadItems.forEach(i => URL.revokeObjectURL(i.preview));
+    setUploadItems([]);
+    setUploadProgress('');
+  };
+
+  const handleUpload = async () => {
+    const pending = uploadItems.filter(i => i.status !== 'done');
+    if (!pending.length) return;
+    setUploading(true);
+    let done = 0;
+    let failed = 0;
+    for (let idx = 0; idx < pending.length; idx++) {
+      const item = pending[idx];
+      setUploadProgress(`正在上传 ${idx + 1} / ${pending.length}：${item.name}`);
+      try {
+        const formData = new FormData();
+        formData.append('file', item.file);
+        formData.append('name', item.name || item.file.name.replace(/\.[^.]+$/, ''));
+        if (uploadTag) formData.append('tags', uploadTag);
+        const res = await fetch('/api/upload', { method: 'POST', body: formData, headers: authHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (data.success) {
+          done++;
+          setUploadItems(prev => prev.map(i => i.preview === item.preview ? { ...i, status: 'done' as const } : i));
+        } else {
+          failed++;
+          setUploadItems(prev => prev.map(i => i.preview === item.preview ? { ...i, status: 'error' as const } : i));
+        }
+      } catch {
+        failed++;
+        setUploadItems(prev => prev.map(i => i.preview === item.preview ? { ...i, status: 'error' as const } : i));
+      }
+    }
+    setUploading(false);
+    setUploadProgress('');
+    if (done > 0) fetchData();
+    if (failed === 0) {
+      closeUpload();
+    } else {
+      alert(`上传完成：成功 ${done} 张，失败 ${failed} 张。失败的已保留，可以重试。`);
+    }
+  };
+
+  const CLOUDINARY_CLOUD_NAME = 'drfa9k3ql';
+
+  useEffect(() => {
+    if (imgRef.current?.complete) {
+      setIsLoaded(true);
+    }
+  }, []);
+
+  const getImageUrl = (res: CloudinaryResource, width?: number) => {
+    if (!res.version || !res.format || !res.public_id) return '';
+    const transform = width ? `c_limit,w_${width}/` : '';
+    return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/${transform}v${res.version}/${res.public_id}.${res.format}`;
+  };
+
+  const imgSrc = getImageUrl(resource, 600);
+
+  if (!imgSrc || hasError) return null;
+
+  return (
+    <div
+      className="group relative bg-slate-200/50 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow duration-500 border border-white cursor-pointer"
+      style={{ 
+        aspectRatio: `${Math.max(resource.width, 1)} / ${Math.max(resource.height, 1)}`,
+      }}
+      onClick={onClick}
+    >
+      <img
+        ref={imgRef}
+        src={imgSrc}
+        alt={resource.public_id}
+        loading="lazy"
+        className={`absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-all duration-700 ease-out ${
+          isLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
+        referrerPolicy="no-referrer"
+        onLoad={() => setIsLoaded(true)}
+        onError={() => setHasError(true)}
+      />
+      
+      <div className="absolute top-3 right-3 z-10 flex gap-2">
+        {onToggleFavorite && (
+          <button
+            type="button"
+            aria-label={isFavorite ? '取消收藏' : '收藏'}
+            title={isFavorite ? '取消收藏' : '收藏'}
+            onClick={(e) => { e.stopPropagation(); onToggleFavorite(resource); }}
+            className={`w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all ${isFavorite ? 'bg-rose-500 text-white shadow-lg shadow-rose-500/40' : 'bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-rose-500 hover:text-white'}`}
+          >
+            <Heart className="w-4.5 h-4.5" fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+        )}
+        {onDislike && (
+          <button
+            type="button"
+            aria-label="不喜欢"
+            title="不喜欢"
+            onClick={(e) => { e.stopPropagation(); onDislike(resource); }}
+            className="w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-slate-700 hover:text-white transition-all"
+          >
+            <ThumbsDown className="w-4 h-4" />
+          </button>
+        )}
+        {isAdmin && onDelete && (
+          <button
+            type="button"
+            aria-label="删除图片"
+            title="删除图片"
+            onClick={(e) => { e.stopPropagation(); onDelete(resource); }}
+            className="w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md bg-black/25 text-white/90 opacity-0 group-hover:opacity-100 hover:bg-red-500 hover:text-white transition-all"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-5 pointer-events-none">
+        <div className="flex items-center justify-between text-white">
+          <span className="text-sm font-medium truncate pr-4">
+            {resource.public_id.split('/').pop()}
+          </span>
+          <Maximize2 className="w-5 h-5 flex-shrink-0" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('utopia_auth') === 'true');
+  const [showLogin, setShowLogin] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  const [columnCount, setColumnCount] = useState(4);
+  const [activeCategory, setActiveCategory] = useState(CATEGORIES[0]);
+  const [resources, setResources] = useState<CloudinaryResource[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(40);
+  const [selectedImage, setSelectedImage] = useState<CloudinaryResource | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<'random' | 'newest' | 'oldest'>(() => (localStorage.getItem('utopia_sort_mode') as 'random' | 'newest' | 'oldest') || 'random');
+  const [randomSeed, setRandomSeed] = useState(0);
+  const [favorites, setFavorites] = useState<CloudinaryResource[]>([]);
+  const [dislikedIds, setDislikedIds] = useState<Set<string>>(new Set());
+  const [dislikeTarget, setDislikeTarget] = useState<CloudinaryResource | null>(null);
+  const [showDislikeList, setShowDislikeList] = useState(false);
+  const [allDislikes, setAllDislikes] = useState<any[]>([]);
+  const [showFavorites, setShowFavorites] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [uploadItems, setUploadItems] = useState<{ file: File; preview: string; name: string; status: 'pending' | 'done' | 'error' }[]>([]);
+  const [uploadTag, setUploadTag] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Responsive column count
@@ -1156,6 +1382,7 @@ export default function App() {
               ref={fileInputRef}
               type="file"
               accept="image/*"
+              multiple
               className="hidden"
               onChange={handleFileSelect}
             />
@@ -1313,51 +1540,75 @@ export default function App() {
         )}
       </main>
 
-      {/* Upload Modal */}
+      {/* Upload Modal（支持多张） */}
       <AnimatePresence>
-        {uploadPreview && (
+        {uploadItems.length > 0 && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
-            onClick={() => !uploading && (setUploadFile(null) || setUploadPreview(null))}
+            onClick={() => !uploading && closeUpload()}
           >
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl"
+              className="bg-white rounded-3xl p-6 max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold text-slate-900">上传图片</h3>
+                <h3 className="text-lg font-bold text-slate-900">上传图片（{uploadItems.length} 张）</h3>
                 {!uploading && (
-                  <button onClick={() => { setUploadFile(null); setUploadPreview(null); }}>
+                  <button onClick={closeUpload} aria-label="关闭">
                     <X className="w-5 h-5 text-slate-400" />
                   </button>
                 )}
               </div>
 
-              <img
-                src={uploadPreview}
-                alt="预览"
-                className="w-full aspect-video object-cover rounded-2xl mb-4 bg-slate-100"
-              />
+              <div className="overflow-y-auto flex flex-col gap-3 pr-1 mb-4">
+                {uploadItems.map(item => (
+                  <div key={item.preview} className="flex items-center gap-3 bg-slate-50 rounded-2xl p-2">
+                    <img src={item.preview} alt="预览" className="w-16 h-16 object-cover rounded-xl flex-shrink-0" />
+                    <input
+                      type="text"
+                      value={item.name}
+                      disabled={uploading || item.status === 'done'}
+                      onChange={e => setUploadItems(prev => prev.map(i => i.preview === item.preview ? { ...i, name: e.target.value } : i))}
+                      className="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium text-sm"
+                      placeholder="图片名称"
+                    />
+                    {item.status === 'done' && <span className="text-green-500 text-xs font-bold flex-shrink-0">已上传</span>}
+                    {item.status === 'error' && <span className="text-red-500 text-xs font-bold flex-shrink-0">失败</span>}
+                    {!uploading && item.status !== 'done' && (
+                      <button
+                        type="button"
+                        aria-label="移除"
+                        onClick={() => { URL.revokeObjectURL(item.preview); setUploadItems(prev => prev.filter(i => i.preview !== item.preview)); }}
+                        className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-400 hover:text-red-500 flex-shrink-0"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
 
-              <label className="text-sm font-bold text-slate-700 ml-1 block mb-1">图片名称</label>
-              <input
-                type="text"
-                value={uploadFileName}
-                onChange={e => setUploadFileName(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 border border-blue-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium mb-4"
-                placeholder="输入图片名称"
-              />
+              {!uploading && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-2.5 mb-4 rounded-2xl border-2 border-dashed border-blue-200 text-blue-500 font-medium hover:bg-blue-50 transition-colors"
+                >
+                  + 继续添加图片
+                </button>
+              )}
 
-              <label className="text-sm font-bold text-slate-700 ml-1 block mb-1">分类标签</label>
+              <label className="text-sm font-bold text-slate-700 ml-1 block mb-1">分类标签（全部上传到这个分类）</label>
               <select
                 value={uploadTag}
                 onChange={e => setUploadTag(e.target.value)}
+                disabled={uploading}
                 className="w-full px-4 py-3 bg-slate-50 border border-blue-100 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium mb-5"
               >
                 {CATEGORIES.map(cat => (
@@ -1371,9 +1622,9 @@ export default function App() {
                 className="w-full py-4 bg-green-500 text-white rounded-2xl font-bold text-lg shadow-lg shadow-green-200 hover:bg-green-600 transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {uploading ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <><Loader2 className="w-6 h-6 animate-spin" /><span className="text-base">{uploadProgress}</span></>
                 ) : (
-                  "上传到 " + (CATEGORIES.find(c => c.tag === uploadTag)?.name || '')
+                  `上传 ${uploadItems.filter(i => i.status !== 'done').length} 张到 ` + (CATEGORIES.find(c => c.tag === uploadTag)?.name || '')
                 )}
               </button>
             </motion.div>
