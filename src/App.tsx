@@ -450,10 +450,6 @@ function WhisperBoardButton() {
 // 管理员添加用户：仅管理员登录后在顶栏显示
 function AddUserButton() {
   const [isAdmin, setIsAdmin] = useState(false);
-  const [dislikedIds, setDislikedIds] = useState<Set<string>>(new Set());
-  const [dislikeTarget, setDislikeTarget] = useState<CloudinaryResource | null>(null);
-  const [showDislikeList, setShowDislikeList] = useState(false);
-  const [allDislikes, setAllDislikes] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -462,10 +458,6 @@ function AddUserButton() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/dislikes', { headers: authHeaders() })
-      .then(r => r.ok ? r.json() : { resources: [] })
-      .then(d => setDislikedIds(new Set((d.resources || []).map((r: any) => r.public_id))))
-      .catch(() => {});
     fetch('/api/me', { headers: authHeaders() })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => setIsAdmin(!!data?.isAdmin))
@@ -677,6 +669,10 @@ export default function App() {
   const [sortMode, setSortMode] = useState<'random' | 'newest' | 'oldest'>(() => (localStorage.getItem('utopia_sort_mode') as 'random' | 'newest' | 'oldest') || 'random');
   const [randomSeed, setRandomSeed] = useState(0);
   const [favorites, setFavorites] = useState<CloudinaryResource[]>([]);
+  const [dislikedIds, setDislikedIds] = useState<Set<string>>(new Set());
+  const [dislikeTarget, setDislikeTarget] = useState<CloudinaryResource | null>(null);
+  const [showDislikeList, setShowDislikeList] = useState(false);
+  const [allDislikes, setAllDislikes] = useState<any[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -813,6 +809,10 @@ export default function App() {
 
   useEffect(() => {
     if (!isLoggedIn) return;
+    fetch('/api/dislikes', { headers: authHeaders() })
+      .then(r => r.ok ? r.json() : { resources: [] })
+      .then(d => setDislikedIds(new Set((d.resources || []).map((r: any) => r.public_id))))
+      .catch(() => {});
     fetch('/api/favorites', { headers: authHeaders() })
       .then(r => r.ok ? r.json() : { resources: [] })
       .then(d => setFavorites(Array.isArray(d.resources) ? d.resources : []))
